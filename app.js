@@ -1,5 +1,6 @@
 const symbols = [
-  { symbol: "XAUUSDm", name: "Gold / US Dollar", icon: "Au", price: 2361.28, digits: 2, pip: 0.01, spread: 0.32 },
+  { symbol: "XAUUSDm", name: "Gold / US Dollar", icon: "Au", price: 3200, digits: 2, pip: 0.01, spread: 0.32, fastForexPair: "XAUUSD" },
+  { symbol: "XAUUSD", name: "Gold / US Dollar (Spot)", icon: "Au", price: 3200, digits: 2, pip: 0.01, spread: 0.32, fastForexPair: "XAUUSD" },
   { symbol: "BTCUSDm", name: "Bitcoin / US Dollar", icon: "₿", price: 68422.5, digits: 2, pip: 1, spread: 18.5, binance: "BTCUSDT" },
   { symbol: "BTCJPYm", name: "Bitcoin / Japanese Yen", icon: "₿", price: 10284600, digits: 0, pip: 1, spread: 2550, binance: "BTCJPY" },
   { symbol: "ETHUSDm", name: "Ethereum / US Dollar", icon: "Ξ", price: 3542.81, digits: 2, pip: 0.01, spread: 2.4, binance: "ETHUSDT" },
@@ -10,7 +11,9 @@ const symbols = [
   { symbol: "BATUSDm", name: "Basic Attention Token / US Dollar", icon: "B", price: 0.2218, digits: 4, pip: 0.0001, spread: 0.0014, binance: "BATUSDT" },
   { symbol: "BNBUSDm", name: "Binance Coin / US Dollar", icon: "B", price: 589.75, digits: 2, pip: 0.01, spread: 0.42, binance: "BNBUSDT" },
   { symbol: "DOTUSDm", name: "Polkadot / US Dollar", icon: "●", price: 6.84, digits: 2, pip: 0.01, spread: 0.03, binance: "DOTUSDT" },
-  { symbol: "EURUSDm", name: "Euro / US Dollar", icon: "€", price: 1.08428, digits: 5, pip: 0.0001, spread: 0.00018 },
+  { symbol: "EURUSDm", name: "Euro / US Dollar", icon: "€", price: 1.08428, digits: 5, pip: 0.0001, spread: 0.00018, fastForexPair: "EURUSD" },
+  { symbol: "GBPUSDm", name: "British Pound / US Dollar", icon: "£", price: 1.2745, digits: 5, pip: 0.0001, spread: 0.0002, fastForexPair: "GBPUSD" },
+  { symbol: "USDJPYm", name: "US Dollar / Japanese Yen", icon: "¥", price: 150.25, digits: 3, pip: 0.01, spread: 0.025, fastForexPair: "USDJPY" },
   { symbol: "US30m", name: "Dow Jones Industrial Average", icon: "30", price: 39128.4, digits: 1, pip: 1, spread: 2.2 }
 ];
 
@@ -27,6 +30,7 @@ const events = [
 ];
 const tradingViewSymbols = {
   XAUUSDm: "OANDA:XAUUSD",
+  XAUUSD: "OANDA:XAUUSD",
   BTCUSDm: "BINANCE:BTCUSDT",
   BTCJPYm: "BINANCE:BTCJPY",
   ETHUSDm: "BINANCE:ETHUSDT",
@@ -38,6 +42,8 @@ const tradingViewSymbols = {
   BNBUSDm: "BINANCE:BNBUSDT",
   DOTUSDm: "BINANCE:DOTUSDT",
   EURUSDm: "OANDA:EURUSD",
+  GBPUSDm: "OANDA:GBPUSD",
+  USDJPYm: "OANDA:USDJPY",
   US30m: "TVC:DJI"
 };
 const tradingViewIntervals = { M1: "1", M5: "5", M30: "30", H1: "60", H4: "240", D1: "D", W1: "W", MN: "M" };
@@ -47,10 +53,10 @@ const state = {
   mode: "SCALPING",
   selected: "XAUUSDm",
   direction: "BUY",
-  entry: 2361.28,
-  sl: 2357.78,
-  targets: [2363.03, 2364.78, 2366.53],
-  trigger: 2357.78,
+  entry: 3200,
+  sl: 3196.5,
+  targets: [3201.75, 3203.5, 3205.25],
+  trigger: 3196.5,
   reversal: true,
   lastReversalAt: 0,
   reversalMessage: "",
@@ -65,6 +71,11 @@ const state = {
   customCapital: "",
   installPrompt: null,
   binanceRetryAt: 0,
+  fastForexStatus: "loading",
+  fastForexUpdatedAt: null,
+  fastForexError: false,
+  fastForexInFlight: false,
+  signalReferenceSet: false,
   adminAuthenticated: false,
   adminPanelOpen: false,
   quoteActionSymbol: null,
@@ -119,6 +130,7 @@ function renderTab(tab) {
 
 function renderSignal() {
   const item = getSymbol();
+  const isLive = item.source === "fastforex" || item.source === "binance";
   const gain = (item.price - state.entry) * (state.direction === "BUY" ? 1 : -1);
   const pips = gain / item.pip;
   const pnl = gain * 100 * state.lot * 16000;
@@ -145,7 +157,9 @@ function renderSignal() {
       <div><p class="eyebrow-gold">SUPERSCALP TERMINAL</p><h2 id="signal-title">Sinyal Live</h2><p>Zona waktu WITA / MYT (UTC+8)</p></div>
       <button class="button-quiet" data-action="alerts">${localStorage.getItem("atb-alerts") === "on" ? "♧ Alerts on" : "♧ Alerts off"}</button>
     </div>
-    <div class="demo-banner"><strong>MODE DEMO</strong><span>Harga simulasi untuk FX, emas, dan indeks; aset kripto dapat memakai ticker publik Binance (USDT proxy). Bukan rekomendasi trading.</span></div>
+    ${isLive
+      ? `<div class="demo-banner live-data-banner"><strong>LIVE • REAL-TIME</strong><span>${item.source === "fastforex" ? "Harga FastForex · pembaruan setiap 8 detik." : "Harga Binance · USDT proxy."} Data pasar informatif, bukan rekomendasi trading.</span></div>`
+      : `<div class="demo-banner"><strong>MODE DEMO</strong><span>${state.fastForexStatus === "error" ? "FastForex tidak tersedia; harga FX/emas kembali ke simulasi." : "Harga simulasi untuk FX, emas, dan indeks; aset kripto dapat memakai ticker publik Binance (USDT proxy)."} Bukan rekomendasi trading.</span></div>`}
     <div class="card">
       <div class="live-row"><span class="live-status"><i class="live-dot"></i> LIVE SIGNAL</span><span class="pill green">● ACTIVE</span></div>
       <div class="signal-toolbar">
@@ -156,11 +170,11 @@ function renderSignal() {
         <div class="countdown-card"><span>Next<br>signal</span><strong>${countdown}</strong></div>
       </div>
       <div class="signal-asset">
-        <div><h3 class="symbol-name">${escapeHTML(item.symbol)}</h3><p class="symbol-desc">${escapeHTML(item.name)}</p><p class="issued-at">Issued ${issued} WITA · DEMO</p></div>
+        <div><h3 class="symbol-name">${escapeHTML(item.symbol)}</h3><p class="symbol-desc">${escapeHTML(item.name)}</p><p class="issued-at">Issued ${issued} WITA · ${isLive ? "LIVE DATA" : "DEMO"}</p></div>
         <div class="direction-badge ${state.direction === "SELL" ? "sell" : ""}">${state.direction === "BUY" ? "↗ BUY" : "↘ SELL"}</div>
       </div>
       <div class="price-row">
-        <div><span class="price-label">LIVE · ${item.livePrice ? "BINANCE/USDT PROXY" : "SIMULATED"}</span><strong class="live-price">${formatPrice(item.price)}</strong></div>
+        <div><span class="price-label">${isLive ? "LIVE • REAL-TIME" : "LIVE • SIMULATED"}${item.source === "fastforex" ? " · FASTFOREX" : item.source === "binance" ? " · BINANCE/USDT" : ""}</span><strong class="live-price">${formatPrice(item.price)}</strong></div>
         <div class="floating-value ${pnl < 0 ? "negative" : ""}"><small>FLOATING · ${state.lot.toFixed(2)} LOT</small>${pips >= 0 ? "+" : ""}${pips.toFixed(1)} pips <span class="tiny">(${pnl >= 0 ? "+" : ""}${moneyIDR.format(pnl)})</span></div>
       </div>
       <div class="progress-wrap">
@@ -190,9 +204,12 @@ function renderSignal() {
 
 function renderQuotes() {
   const filtered = symbols.filter((item) => `${item.symbol} ${item.name}`.toLowerCase().includes(state.search.toLowerCase()));
+  const liveForexCount = symbols.filter((item) => item.source === "fastforex").length;
   view("quotes").innerHTML = `
-    <div class="section-heading"><div><p class="eyebrow-gold">MARKET WATCH</p><h2 id="quotes-title">Quotes</h2><p>Harga indikatif · Server ${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date())} WITA</p></div><span class="pill gold">13 SYMBOLS</span></div>
-    <div class="demo-banner"><strong>DATA DEMO</strong><span>Harga kripto dapat diperbarui dari Binance public API (USDT proxy). FX, XAUUSD, dan US30 menggunakan simulasi lokal.</span></div>
+    <div class="section-heading"><div><p class="eyebrow-gold">MARKET WATCH</p><h2 id="quotes-title">Quotes</h2><p>Harga indikatif · Server ${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date())} WITA</p></div><span class="pill gold">${symbols.length} SYMBOLS</span></div>
+    ${liveForexCount
+      ? `<div class="demo-banner live-data-banner"><strong>LIVE • REAL-TIME</strong><span>FastForex · emas dan pasangan forex yang didukung diperbarui tiap 8 detik. Aset lain memakai sumber yang tercantum per simbol.</span></div>`
+      : `<div class="demo-banner"><strong>DATA DEMO</strong><span>${state.fastForexStatus === "error" ? "FastForex tidak tersedia; forex/emas menggunakan simulasi." : "Harga FastForex belum aktif. Atur FASTFOREX_API_KEY di server untuk data forex dan emas live."} Aset kripto yang didukung dapat memakai Binance public API (USDT proxy).</span></div>`}
     <input class="search-box" id="quote-search" type="search" placeholder="⌕  Cari simbol atau market…" value="${escapeHTML(state.search)}" aria-label="Cari market">
     <div class="market-list">${filtered.length ? filtered.map((item) => {
       const change = item.change || 0;
@@ -203,7 +220,7 @@ function renderQuotes() {
       return `<button class="market-row" data-market="${item.symbol}">
         <div class="market-meta"><span class="asset-icon">${escapeHTML(item.icon)}</span><div><div class="market-title">${escapeHTML(item.symbol)}</div><div class="market-desc">${escapeHTML(item.name)}</div><div class="market-change ${change < 0 ? "negative" : ""}">${change >= 0 ? "+" : ""}${change.toFixed(2)}% · ${item.spread.toFixed(item.digits > 3 ? 4 : 2)} spread</div></div></div>
         <div class="market-prices"><span><small>BID</small><b>${formatPrice(bid, item)}</b></span><span><small>ASK</small><b class="ask-price">${formatPrice(ask, item)}</b></span></div>
-        <div class="market-subrow"><span>L ${formatPrice(low, item)} &nbsp; H ${formatPrice(high, item)}</span><span class="source-tag">${item.livePrice ? "BINANCE / USDT" : "SIMULATED"}</span></div>
+        <div class="market-subrow"><span>L ${formatPrice(item.low ?? low, item)} &nbsp; H ${formatPrice(item.high ?? high, item)}</span><span class="source-tag">${item.source === "fastforex" ? "FASTFOREX · LIVE" : item.source === "binance" ? "BINANCE / USDT" : "SIMULATED"}</span></div>
       </button>`;
     }).join("") : '<div class="empty-state">Tidak ada simbol yang cocok.</div>'}</div>
   `;
@@ -352,6 +369,7 @@ function setSignal(direction, entry = getSymbol().price, stopDistance = null, tr
   state.sl = direction === "BUY" ? entry - distance : entry + distance;
   state.targets = [0.5, 1, 1.5].map((factor) => direction === "BUY" ? entry + distance * factor : entry - distance * factor);
   state.trigger = trigger ?? (direction === "BUY" ? entry - distance : entry + distance);
+  state.signalReferenceSet = true;
 }
 
 function selectSymbol(symbol) {
@@ -379,7 +397,9 @@ function updatePrices() {
   state.tickNumber += 1;
   state.lastTick = Date.now();
   for (const item of symbols) {
-    if (item.binance && item.livePrice) {
+    if (item.source === "fastforex") {
+      continue;
+    } else if (item.binance && item.livePrice) {
       item.price = item.livePrice;
     } else {
       const volatility = item.price * (item.symbol === "XAUUSDm" ? .000025 : .00009);
@@ -392,6 +412,63 @@ function updatePrices() {
   if (!document.getElementById("modal-backdrop").hidden || activeElement?.tagName === "INPUT" || activeElement?.tagName === "SELECT") return;
   if (state.tab === "signal" || state.tab === "quotes") renderTab(state.tab);
   if (state.tab === "chart") updateChartPrices();
+}
+
+function markFastForexFallback() {
+  for (const item of symbols) {
+    if (item.source !== "fastforex") continue;
+    item.source = "simulated";
+    delete item.livePrice;
+    delete item.high;
+    delete item.low;
+    delete item.referencePrice;
+  }
+}
+
+async function updateFastForexQuotes() {
+  if (state.fastForexInFlight || document.visibilityState !== "visible") return;
+  state.fastForexInFlight = true;
+  try {
+    const response = await fetch("/api/quotes", { cache: "no-store" });
+    const payload = await response.json();
+    if (!response.ok || !payload.configured || payload.provider !== "fastforex") {
+      markFastForexFallback();
+      state.fastForexStatus = payload.configured ? "error" : "unconfigured";
+      state.fastForexError = Boolean(payload.configured);
+      return;
+    }
+
+    const rates = payload.rates || {};
+    for (const item of symbols) {
+      if (!item.fastForexPair) continue;
+      const price = Number(rates[item.fastForexPair]);
+      if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid FastForex quote.");
+      const previous = item.price;
+      item.price = price;
+      item.livePrice = price;
+      item.source = "fastforex";
+      item.low = Math.min(item.low ?? price, price);
+      item.high = Math.max(item.high ?? price, price);
+      item.referencePrice ??= price;
+      item.change = ((price - item.referencePrice) / item.referencePrice) * 100;
+      item.tickChange = previous ? ((price - previous) / previous) * 100 : 0;
+    }
+
+    state.fastForexStatus = "live";
+    state.fastForexError = false;
+    state.fastForexUpdatedAt = payload.updatedAt || new Date().toISOString();
+    const selected = getSymbol();
+    if (selected.fastForexPair && !state.signalReferenceSet) setSignal(state.direction, selected.price);
+    maybeReverse();
+  } catch {
+    markFastForexFallback();
+    state.fastForexStatus = "error";
+    state.fastForexError = true;
+  } finally {
+    state.fastForexInFlight = false;
+    if (state.tab === "signal" || state.tab === "quotes") renderTab(state.tab);
+    if (state.tab === "chart") updateChartPrices();
+  }
 }
 
 async function updateBinanceQuotes() {
@@ -682,6 +759,7 @@ document.addEventListener("submit", (event) => {
     state.targets = targets;
     state.trigger = trigger;
     state.direction = document.getElementById("admin-direction").value;
+    state.signalReferenceSet = true;
     state.reversalMessage = `Sinyal ${state.direction} diterbitkan manual · DEMO`;
     localStorage.setItem("atb-demo-signal", JSON.stringify({ symbol, direction: state.direction, entry, sl, targets, trigger }));
     closeModal();
@@ -725,6 +803,7 @@ if (savedSignal) {
       state.sl = Number(saved.sl);
       state.targets = saved.targets.map(Number);
       state.trigger = Number(saved.trigger);
+      state.signalReferenceSet = true;
     }
   } catch {
     localStorage.removeItem("atb-demo-signal");
@@ -736,9 +815,17 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   navigator.serviceWorker.register("./sw.js").catch(() => showToast("Mode offline belum aktif di browser ini."));
 }
 window.setInterval(updatePrices, 1600);
-window.setInterval(updateBinanceQuotes, 5000);
+window.setInterval(updateBinanceQuotes, 15000);
+window.setInterval(updateFastForexQuotes, 8000);
 window.setInterval(() => {
   state.countdown = state.countdown <= 0 ? (state.mode === "SCALPING" ? 29 * 60 + 13 : 59 * 60 + 13) : state.countdown - 1;
   if (state.tab === "signal" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") renderSignal();
 }, 1000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    updateFastForexQuotes();
+    updateBinanceQuotes();
+  }
+});
+updateFastForexQuotes();
 updateBinanceQuotes();
