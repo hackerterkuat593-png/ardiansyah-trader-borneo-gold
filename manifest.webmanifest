@@ -1,0 +1,19 @@
+{
+  "name": "Ardiansyah Trader Borneo Gold",
+  "short_name": "ATB Gold",
+  "description": "Terminal sinyal trading dengan data demonstrasi.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0b0d",
+  "theme_color": "#0b0b0d",
+  "icons": [
+    {
+      "src": "./assets/brand-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
