@@ -47,6 +47,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .tiny { font-size: 10px; }
 .demo-banner { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 12px; padding: 10px 12px; border: 1px solid #d4af3732; border-radius: 11px; background: #d4af370c; color: #decf9b; font-size: 10px; line-height: 1.45; }
 .demo-banner strong { color: var(--gold); white-space: nowrap; letter-spacing: .07em; }
+.live-data-banner { border-color: #36d9873d; background: #36d9870d; color: #b7dfc9; }
+.live-data-banner strong { color: var(--green); }
 .live-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .live-status { display: inline-flex; align-items: center; gap: 8px; color: var(--green); font-size: 12px; font-weight: 850; letter-spacing: .12em; }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px #36d987b5; animation: pulse 1.6s infinite; }

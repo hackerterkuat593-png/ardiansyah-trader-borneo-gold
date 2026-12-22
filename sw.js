@@ -1,4 +1,4 @@
-const CACHE_NAME = "atb-gold-v2";
+const CACHE_NAME = "atb-gold-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -23,7 +23,12 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
+  const requestUrl = new URL(event.request.url);
+  if (
+    event.request.method !== "GET" ||
+    requestUrl.origin !== self.location.origin ||
+    requestUrl.pathname.startsWith("/api/")
+  ) return;
   event.respondWith(
     fetch(event.request).then((response) => {
       if (response.ok) {

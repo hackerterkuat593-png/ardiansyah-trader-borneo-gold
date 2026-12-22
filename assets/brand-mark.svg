@@ -1,19 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#fff0a5"/>
-      <stop offset=".48" stop-color="#f5c518"/>
-      <stop offset="1" stop-color="#9d7110"/>
+      <stop stop-color="#fff5be"/>
+      <stop offset=".3" stop-color="#f5c518"/>
+      <stop offset=".65" stop-color="#a96d08"/>
+      <stop offset=".82" stop-color="#fff0a5"/>
+      <stop offset="1" stop-color="#8f5d0b"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".48" stop-color="#b9c3cf"/>
+      <stop offset="1" stop-color="#59616b"/>
     </linearGradient>
     <filter id="glow" x="-.5" y="-.5" width="2" height="2">
-      <feGaussianBlur stdDeviation="2.4" result="blur"/>
+      <feGaussianBlur stdDeviation="2" result="blur"/>
       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <circle cx="64" cy="64" r="59" fill="#0b0b0d" stroke="url(#gold)" stroke-width="3"/>
-  <circle cx="64" cy="64" r="51" fill="none" stroke="#d4af37" stroke-opacity=".38"/>
-  <path d="M25 81h17l22-41 22 41h17" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" filter="url(#glow)"/>
-  <path d="M49 73h30" stroke="#fff1b1" stroke-width="4" stroke-linecap="round"/>
-  <path d="M20 95h88" stroke="#d4af37" stroke-opacity=".65"/>
-  <text x="64" y="108" fill="#f5c518" font-family="Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="2" text-anchor="middle">ATB GOLD</text>
+  <circle cx="64" cy="64" r="60" fill="#080808" stroke="url(#gold)" stroke-width="3"/>
+  <circle cx="64" cy="64" r="53" fill="none" stroke="#d4af37" stroke-opacity=".62" stroke-width="1.2"/>
+  <g fill="#f5c518" opacity=".8">
+    <path d="M16 68h2v15h-2zm7-8h2v23h-2zm7 4h2v19h-2zm7-14h2v33h-2zm7 7h2v26h-2zm42 4h2v22h-2zm7-11h2v33h-2zm7-6h2v39h-2zm7 12h2v27h-2zm7 8h2v19h-2z"/>
+  </g>
+  <path d="m43 37 8-8 9 6 4-13 5 13 9-6 8 8-3 5H46z" fill="url(#gold)" stroke="#fff1b1" stroke-width="1.3"/>
+  <circle cx="51" cy="31" r="1.6" fill="#fff5be"/><circle cx="64" cy="25" r="1.8" fill="#fff5be"/><circle cx="78" cy="31" r="1.6" fill="#fff5be"/>
+  <path d="m27 83 21-39 16-8 16 8 21 39H83L64 54 45 83z" fill="#0b0b0d" stroke="url(#gold)" stroke-linejoin="round" stroke-width="3" filter="url(#glow)"/>
+  <path d="m38 78 19-30 7 11 8-11 19 30H77L64 62 51 78z" fill="url(#silver)" stroke="#f5c518" stroke-width="1"/>
+  <path d="M19 91h90" stroke="url(#gold)" stroke-width="1.5"/>
+  <rect x="38" y="94" width="52" height="15" rx="7.5" fill="#bd080b" stroke="url(#gold)" stroke-width="1.2"/>
+  <path d="m48 97 7 4.5-7 4.5z" fill="#fff"/>
+  <text x="69" y="105" fill="#fff" font-family="Arial,sans-serif" font-size="8" font-style="italic" font-weight="900" text-anchor="middle">LIVE</text>
+  <text x="64" y="119" fill="#f5c518" font-family="Georgia,serif" font-size="5.8" font-weight="700" letter-spacing=".55" text-anchor="middle">ARDIANSYAH · BORNEO</text>
 </svg>
