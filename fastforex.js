@@ -1,20 +1,18 @@
 const FASTFOREX_ENDPOINT = "https://api.fastforex.io/fetch-multi";
 const BASE_CURRENCY = "USD";
-const QUOTE_CURRENCIES = ["XAU", "EUR", "GBP", "JPY"];
+const QUOTE_CURRENCIES = ["EUR", "GBP", "JPY"];
 
 function normalizeFastForexRates(payload) {
   const results = payload?.results;
-  const xauPerUsd = Number(results?.XAU);
   const eurPerUsd = Number(results?.EUR);
   const gbpPerUsd = Number(results?.GBP);
   const jpyPerUsd = Number(results?.JPY);
 
-  if ([xauPerUsd, eurPerUsd, gbpPerUsd, jpyPerUsd].some((rate) => !Number.isFinite(rate) || rate <= 0)) {
+  if ([eurPerUsd, gbpPerUsd, jpyPerUsd].some((rate) => !Number.isFinite(rate) || rate <= 0)) {
     throw new Error("FastForex returned missing or invalid currency rates.");
   }
 
   return {
-    XAUUSD: 1 / xauPerUsd,
     EURUSD: 1 / eurPerUsd,
     GBPUSD: 1 / gbpPerUsd,
     USDJPY: jpyPerUsd
