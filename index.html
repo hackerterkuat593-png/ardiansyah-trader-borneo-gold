@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="description" content="Terminal sinyal trading Ardiansyah Trader Borneo Gold." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./assets/brand-mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>Ardiansyah Trader Borneo Gold</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <img class="brand-mark" src="./assets/brand-mark.svg" alt="Logo Ardiansyah Trader Borneo Gold" />
+          <div>
+            <p class="eyebrow">ARDIANSYAH TRADER</p>
+            <h1>BORNEO <span>GOLD</span></h1>
+            <p class="brand-tagline">SPEED <i>•</i> PRECISION <i>•</i> DISCIPLINE</p>
+          </div>
+        </div>
+        <button class="icon-button profile-button" id="profile-button" aria-label="Buka panel admin" title="Panel admin">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.5-3.5 2.8-5.3 6.5-5.3s6 1.8 6.5 5.3"/></svg>
+        </button>
+      </header>
+
+      <main id="main-content">
+        <section class="view active" id="view-signal" aria-labelledby="signal-title"></section>
+        <section class="view" id="view-quotes" aria-labelledby="quotes-title" hidden></section>
+        <section class="view" id="view-chart" aria-labelledby="chart-title" hidden></section>
+        <section class="view" id="view-news" aria-labelledby="news-title" hidden></section>
+        <section class="view" id="view-calc" aria-labelledby="calc-title" hidden></section>
+      </main>
+
+      <nav class="bottom-nav" aria-label="Navigasi utama">
+        <button class="nav-item active" data-tab="signal" aria-current="page"><span class="nav-icon">⌖</span><span>SIGNAL</span></button>
+        <button class="nav-item" data-tab="quotes"><span class="nav-icon">⇄</span><span>QUOTES</span></button>
+        <button class="nav-item" data-tab="chart"><span class="nav-icon">▥</span><span>CHART</span></button>
+        <button class="nav-item" data-tab="news"><span class="nav-icon">▤</span><span>NEWS PRO</span></button>
+        <button class="nav-item" data-tab="calc"><span class="nav-icon">⊞</span><span>CALC & MENU</span></button>
+      </nav>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="modal-backdrop" id="modal-backdrop" hidden>
+      <section class="modal-card" id="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section>
+    </div>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
