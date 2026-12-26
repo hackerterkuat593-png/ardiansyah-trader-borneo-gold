@@ -2,7 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { fetchFastForexQuotes } = require("./fastforex");
-const { fetchGoldPrice } = require("./goldapi");
+const { getExnessPrice } = require("./exness");
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 4173;
@@ -33,19 +33,15 @@ function sendJson(response, status, body) {
 
 async function handleRequest(request, response) {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
-  if (url.pathname === "/api/gold-price") {
+  if (url.pathname === "/api/exness-price") {
     if (request.method !== "GET") {
       response.setHeader("Allow", "GET");
-      sendJson(response, 405, { error: "method_not_allowed" });
+      sendJson(response, 405, { status: "METHOD_NOT_ALLOWED" });
       return;
     }
 
-    try {
-      const quote = await fetchGoldPrice();
-      sendJson(response, 200, { provider: "gold-api", ...quote });
-    } catch {
-      sendJson(response, 502, { provider: "gold-api", error: "upstream_unavailable" });
-    }
+    const quote = await getExnessPrice();
+    sendJson(response, quote.status === "UNAVAILABLE" ? 503 : 200, quote);
     return;
   }
 
