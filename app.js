@@ -75,8 +75,8 @@ const state = {
   fastForexUpdatedAt: null,
   fastForexError: false,
   fastForexInFlight: false,
-  goldPriceStatus: "loading",
-  goldPriceInFlight: false,
+  exnessPriceStatus: "loading",
+  exnessPriceInFlight: false,
   signalReferenceSet: false,
   adminAuthenticated: false,
   adminPanelOpen: false,
@@ -132,7 +132,7 @@ function renderTab(tab) {
 
 function renderSignal() {
   const item = getSymbol();
-  const isLive = item.source === "gold-api" || item.source === "fastforex" || item.source === "binance";
+  const isLive = item.source === "exness" || item.source === "fastforex" || item.source === "binance";
   const gain = (item.price - state.entry) * (state.direction === "BUY" ? 1 : -1);
   const pips = gain / item.pip;
   const pnl = gain * 100 * state.lot * 16000;
@@ -159,9 +159,13 @@ function renderSignal() {
       <div><p class="eyebrow-gold">SUPERSCALP TERMINAL</p><h2 id="signal-title">Sinyal Live</h2><p>Zona waktu WITA / MYT (UTC+8)</p></div>
       <button class="button-quiet" data-action="alerts">${localStorage.getItem("atb-alerts") === "on" ? "♧ Alerts on" : "♧ Alerts off"}</button>
     </div>
-    ${isLive || state.goldPriceStatus === "live"
-      ? `<div class="demo-banner live-data-banner"><strong>LIVE • REAL-TIME</strong><span>${item.source === "gold-api" ? "Harga spot XAUUSD dari Gold API · pembaruan setiap 8 detik." : item.source === "fastforex" ? "Harga FastForex · pembaruan setiap 8 detik." : item.source === "binance" ? "Harga Binance · USDT proxy." : "Harga spot XAUUSD dari Gold API live; sumber harga aset lain tercantum per simbol."} Data pasar informatif, bukan rekomendasi trading.</span></div>`
-      : `<div class="demo-banner"><strong>MODE DEMO</strong><span>${state.fastForexStatus === "error" ? "FastForex tidak tersedia; pasangan forex menggunakan simulasi." : "Harga simulasi untuk forex, emas, dan indeks; aset kripto dapat memakai ticker publik Binance (USDT proxy)."} Bukan rekomendasi trading.</span></div>`}
+    ${isLive || state.exnessPriceStatus === "live"
+      ? `<div class="demo-banner live-data-banner"><strong>LIVE • REAL-TIME</strong><span>${item.source === "exness" ? "Harga bid/ask Exness · pembaruan setiap 2 detik." : item.source === "fastforex" ? "Harga FastForex · pembaruan setiap 8 detik." : item.source === "binance" ? "Harga Binance · USDT proxy." : "Harga XAUUSD Exness live; sumber harga aset lain tercantum per simbol."} Data pasar informatif, bukan rekomendasi trading.</span></div>`
+      : state.exnessPriceStatus === "market-closed"
+        ? '<div class="demo-banner"><strong>MARKET CLOSED</strong><span>Harga live Exness belum tersedia; menunggu sesi pasar berikutnya.</span></div>'
+        : state.exnessPriceStatus === "stale"
+          ? '<div class="demo-banner"><strong>STALE • EXNESS</strong><span>Harga terakhir tersimpan sedang ditampilkan; menunggu tick baru.</span></div>'
+          : `<div class="demo-banner"><strong>MODE DEMO</strong><span>${state.exnessPriceStatus === "error" ? "Koneksi harga Exness belum tersedia; periksa konfigurasi server." : state.fastForexStatus === "error" ? "FastForex tidak tersedia; pasangan forex menggunakan simulasi." : "Harga simulasi untuk forex, emas, dan indeks; aset kripto dapat memakai ticker publik Binance (USDT proxy)."} Bukan rekomendasi trading.</span></div>`}
     <div class="card">
       <div class="live-row"><span class="live-status"><i class="live-dot"></i> LIVE SIGNAL</span><span class="pill green">● ACTIVE</span></div>
       <div class="signal-toolbar">
@@ -176,7 +180,7 @@ function renderSignal() {
         <div class="direction-badge ${state.direction === "SELL" ? "sell" : ""}">${state.direction === "BUY" ? "↗ BUY" : "↘ SELL"}</div>
       </div>
       <div class="price-row">
-        <div><span class="price-label">${isLive ? "LIVE • REAL-TIME" : "LIVE • SIMULATED"}${item.source === "gold-api" ? " · GOLD API" : item.source === "fastforex" ? " · FASTFOREX" : item.source === "binance" ? " · BINANCE/USDT" : ""}</span><strong class="live-price">${formatPrice(item.price)}</strong></div>
+        <div><span class="price-label">${item.source === "exness-stale" ? "STALE · EXNESS" : isLive ? "LIVE • REAL-TIME" : "LIVE • SIMULATED"}${item.source === "exness" || item.source === "exness-stale" ? " · EXNESS" : item.source === "fastforex" ? " · FASTFOREX" : item.source === "binance" ? " · BINANCE/USDT" : ""}</span><strong class="live-price">${formatPrice(item.price)}</strong></div>
         <div class="floating-value ${pnl < 0 ? "negative" : ""}"><small>FLOATING · ${state.lot.toFixed(2)} LOT</small>${pips >= 0 ? "+" : ""}${pips.toFixed(1)} pips <span class="tiny">(${pnl >= 0 ? "+" : ""}${moneyIDR.format(pnl)})</span></div>
       </div>
       <div class="progress-wrap">
@@ -207,23 +211,27 @@ function renderSignal() {
 function renderQuotes() {
   const filtered = symbols.filter((item) => `${item.symbol} ${item.name}`.toLowerCase().includes(state.search.toLowerCase()));
   const liveForexCount = symbols.filter((item) => item.source === "fastforex").length;
-  const liveGoldCount = symbols.filter((item) => item.source === "gold-api").length;
+  const liveGoldCount = symbols.filter((item) => item.source === "exness").length;
   view("quotes").innerHTML = `
     <div class="section-heading"><div><p class="eyebrow-gold">MARKET WATCH</p><h2 id="quotes-title">Quotes</h2><p>Harga indikatif · Server ${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date())} WITA</p></div><span class="pill gold">${symbols.length} SYMBOLS</span></div>
     ${liveForexCount || liveGoldCount
-      ? `<div class="demo-banner live-data-banner"><strong>LIVE • REAL-TIME</strong><span>${liveGoldCount ? "Gold API · harga spot XAUUSD diperbarui tiap 8 detik. " : ""}${liveForexCount ? "FastForex · pasangan forex yang didukung diperbarui tiap 8 detik. " : ""}Aset lain memakai sumber yang tercantum per simbol.</span></div>`
-      : `<div class="demo-banner"><strong>DATA DEMO</strong><span>${state.fastForexStatus === "error" ? "FastForex tidak tersedia; pasangan forex menggunakan simulasi." : "Pasangan forex masih simulasi."} Emas menggunakan simulasi hingga Gold API tersedia; aset kripto yang didukung dapat memakai Binance public API (USDT proxy).</span></div>`}
+      ? `<div class="demo-banner live-data-banner"><strong>LIVE • REAL-TIME</strong><span>${liveGoldCount ? "Exness · harga bid/ask XAUUSD diperbarui tiap 2 detik. " : ""}${liveForexCount ? "FastForex · pasangan forex yang didukung diperbarui tiap 8 detik. " : ""}Aset lain memakai sumber yang tercantum per simbol.</span></div>`
+      : state.exnessPriceStatus === "market-closed"
+        ? '<div class="demo-banner"><strong>MARKET CLOSED</strong><span>Harga live Exness belum tersedia; menunggu sesi pasar berikutnya.</span></div>'
+        : state.exnessPriceStatus === "stale"
+          ? '<div class="demo-banner"><strong>STALE • EXNESS</strong><span>Harga terakhir tersimpan sedang ditampilkan; menunggu tick baru.</span></div>'
+          : `<div class="demo-banner"><strong>DATA DEMO</strong><span>${state.exnessPriceStatus === "error" ? "Koneksi harga Exness belum tersedia; periksa konfigurasi server." : state.fastForexStatus === "error" ? "FastForex tidak tersedia; pasangan forex menggunakan simulasi." : "Pasangan forex masih simulasi."} Emas menggunakan simulasi hingga koneksi Exness tersedia; aset kripto yang didukung dapat memakai Binance public API (USDT proxy).</span></div>`}
     <input class="search-box" id="quote-search" type="search" placeholder="⌕  Cari simbol atau market…" value="${escapeHTML(state.search)}" aria-label="Cari market">
     <div class="market-list">${filtered.length ? filtered.map((item) => {
       const change = item.change || 0;
       const low = item.price - Math.max(item.spread * 5, item.price * .0008);
       const high = item.price + Math.max(item.spread * 5, item.price * .0008);
-      const bid = item.price - item.spread / 2;
-      const ask = item.price + item.spread / 2;
+      const bid = item.bid ?? item.price - item.spread / 2;
+      const ask = item.ask ?? item.price + item.spread / 2;
       return `<button class="market-row" data-market="${item.symbol}">
         <div class="market-meta"><span class="asset-icon">${escapeHTML(item.icon)}</span><div><div class="market-title">${escapeHTML(item.symbol)}</div><div class="market-desc">${escapeHTML(item.name)}</div><div class="market-change ${change < 0 ? "negative" : ""}">${change >= 0 ? "+" : ""}${change.toFixed(2)}% · ${item.spread.toFixed(item.digits > 3 ? 4 : 2)} spread</div></div></div>
         <div class="market-prices"><span><small>BID</small><b>${formatPrice(bid, item)}</b></span><span><small>ASK</small><b class="ask-price">${formatPrice(ask, item)}</b></span></div>
-        <div class="market-subrow"><span>L ${formatPrice(item.low ?? low, item)} &nbsp; H ${formatPrice(item.high ?? high, item)}</span><span class="source-tag">${item.source === "gold-api" ? "GOLD API · LIVE" : item.source === "fastforex" ? "FASTFOREX · LIVE" : item.source === "binance" ? "BINANCE / USDT" : "SIMULATED"}</span></div>
+        <div class="market-subrow"><span>L ${formatPrice(item.low ?? low, item)} &nbsp; H ${formatPrice(item.high ?? high, item)}</span><span class="source-tag">${item.source === "exness" ? "EXNESS · LIVE" : item.source === "exness-stale" ? "EXNESS · STALE" : item.source === "fastforex" ? "FASTFOREX · LIVE" : item.source === "binance" ? "BINANCE / USDT" : "SIMULATED"}</span></div>
       </button>`;
     }).join("") : '<div class="empty-state">Tidak ada simbol yang cocok.</div>'}</div>
   `;
@@ -400,7 +408,7 @@ function updatePrices() {
   state.tickNumber += 1;
   state.lastTick = Date.now();
   for (const item of symbols) {
-    if (item.source === "gold-api" || item.source === "fastforex") {
+    if (item.source === "exness" || item.source === "exness-stale" || item.source === "fastforex") {
       continue;
     } else if (item.binance && item.livePrice) {
       item.price = item.livePrice;
@@ -474,23 +482,33 @@ async function updateFastForexQuotes() {
   }
 }
 
-async function updateGoldPrice() {
-  if (state.goldPriceInFlight || document.visibilityState !== "visible") return;
-  state.goldPriceInFlight = true;
+async function updateExnessPrice() {
+  if (state.exnessPriceInFlight || document.visibilityState !== "visible") return;
+  state.exnessPriceInFlight = true;
   try {
-    const response = await fetch("/api/gold-price", { cache: "no-store" });
+    const response = await fetch("/api/exness-price", { cache: "no-store" });
     const payload = await response.json();
-    const price = Number(payload.price);
-    if (!response.ok || payload.provider !== "gold-api" || !Number.isFinite(price) || price <= 0) {
-      throw new Error("Invalid Gold API quote.");
+    if (payload.status === "MARKET_CLOSED" && !Number.isFinite(Number(payload.price))) {
+      state.exnessPriceStatus = "market-closed";
+      for (const item of symbols) {
+        if (item.goldPrice && item.source === "exness") item.source = "exness-stale";
+      }
+      return;
     }
-
+    const bid = Number(payload.bid);
+    const ask = Number(payload.ask);
+    const price = Number(payload.price) || (bid > 0 && ask > 0 ? (bid + ask) / 2 : NaN);
+    if (!response.ok || !Number.isFinite(price) || price <= 0 || !["LIVE", "STALE", "MARKET_CLOSED"].includes(payload.status)) {
+      throw new Error("Invalid Exness quote.");
+    }
     for (const item of symbols) {
       if (!item.goldPrice) continue;
       const previous = item.price;
       item.price = price;
       item.livePrice = price;
-      item.source = "gold-api";
+      item.source = payload.status === "LIVE" ? "exness" : "exness-stale";
+      item.bid = Number.isFinite(bid) && bid > 0 ? bid : price;
+      item.ask = Number.isFinite(ask) && ask > 0 ? ask : price;
       item.low = Math.min(item.low ?? price, price);
       item.high = Math.max(item.high ?? price, price);
       item.referencePrice ??= price;
@@ -498,23 +516,17 @@ async function updateGoldPrice() {
       item.tickChange = previous ? ((price - previous) / previous) * 100 : 0;
     }
 
-    state.goldPriceStatus = "live";
+    state.exnessPriceStatus = payload.status === "LIVE" ? "live" : payload.status === "MARKET_CLOSED" ? "market-closed" : "stale";
     const selected = getSymbol();
     if (selected.goldPrice && !state.signalReferenceSet) setSignal(state.direction, selected.price);
-    maybeReverse();
+    if (payload.status === "LIVE") maybeReverse();
   } catch {
-    state.goldPriceStatus = "error";
+    state.exnessPriceStatus = "error";
     for (const item of symbols) {
-      if (item.goldPrice && item.source === "gold-api") {
-        item.source = "simulated";
-        delete item.livePrice;
-        delete item.high;
-        delete item.low;
-        delete item.referencePrice;
-      }
+      if (item.goldPrice && item.source === "exness") item.source = "exness-stale";
     }
   } finally {
-    state.goldPriceInFlight = false;
+    state.exnessPriceInFlight = false;
     if (state.tab === "signal" || state.tab === "quotes") renderTab(state.tab);
     if (state.tab === "chart") updateChartPrices();
   }
@@ -866,7 +878,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 window.setInterval(updatePrices, 1600);
 window.setInterval(updateBinanceQuotes, 15000);
 window.setInterval(updateFastForexQuotes, 8000);
-window.setInterval(updateGoldPrice, 8000);
+window.setInterval(updateExnessPrice, 2000);
 window.setInterval(() => {
   state.countdown = state.countdown <= 0 ? (state.mode === "SCALPING" ? 29 * 60 + 13 : 59 * 60 + 13) : state.countdown - 1;
   if (state.tab === "signal" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") renderSignal();
@@ -874,10 +886,10 @@ window.setInterval(() => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     updateFastForexQuotes();
-    updateGoldPrice();
+    updateExnessPrice();
     updateBinanceQuotes();
   }
 });
 updateFastForexQuotes();
-updateGoldPrice();
+updateExnessPrice();
 updateBinanceQuotes();
