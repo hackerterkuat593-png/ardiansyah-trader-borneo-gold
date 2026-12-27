@@ -10,6 +10,7 @@ const PUBLIC_FILES = new Set([
   "index.html",
   "app.js",
   "styles.css",
+  "logo-borneo.png",
   "manifest.webmanifest",
   "sw.js",
   "assets/brand-mark.svg"
@@ -81,7 +82,9 @@ async function handleRequest(request, response) {
     return;
   }
 
-  const filePath = path.join(ROOT, relativePath);
+  const filePath = relativePath === "logo-borneo.png"
+    ? path.join(ROOT, "assets/brand-mark.svg")
+    : path.join(ROOT, relativePath);
   fs.stat(filePath, (error, stats) => {
     if (error || !stats.isFile()) {
       response.writeHead(404);

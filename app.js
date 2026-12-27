@@ -145,20 +145,18 @@ function renderSignal() {
   const now = new Date();
   const issued = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit" }).format(now);
   const countdown = `${String(Math.floor(state.countdown / 60)).padStart(2, "0")}:${String(state.countdown % 60).padStart(2, "0")}`;
+  const progressPercent = (currentPosition * 100).toFixed(1);
   const levelData = [
     { key: "ENTRY", value: state.entry, label: "entry-label", profit: "" },
-    { key: "SL", value: state.sl, label: "sl-label", profit: `${state.direction === "BUY" ? "-" : "+"}${Math.round(Math.abs((state.entry - state.sl) / item.pip))}` },
+    { key: "SL", value: state.sl, label: "sl-label", profit: `${state.direction === "BUY" ? "-" : "+"}${Math.round(Math.abs((state.entry - state.sl) / item.pip))} pips` },
     ...state.targets.map((value, index) => {
       const hit = state.direction === "BUY" ? item.price >= value : item.price <= value;
-      return { key: `TP${index + 1}`, value, label: "tp-label", profit: `${state.direction === "BUY" ? "+" : "-"}${Math.round(Math.abs((value - state.entry) / item.pip))}`, hit };
+      return { key: `TP ${index + 1}`, value, label: "tp-label", profit: `${state.direction === "BUY" ? "+" : "-"}${Math.round(Math.abs((value - state.entry) / item.pip))} pips`, hit };
     })
   ];
 
   view("signal").innerHTML = `
-    <div class="section-heading">
-      <div><p class="eyebrow-gold">SUPERSCALP TERMINAL</p><h2 id="signal-title">Sinyal Live</h2><p>Zona waktu WITA / MYT (UTC+8)</p></div>
-      <button class="button-quiet" data-action="alerts">${localStorage.getItem("atb-alerts") === "on" ? "♧ Alerts on" : "♧ Alerts off"}</button>
-    </div>
+    <h2 id="signal-title" class="sr-only">Live signal</h2>
     ${isLive || state.exnessPriceStatus === "live"
       ? `<div class="demo-banner live-data-banner"><strong>LIVE • REAL-TIME</strong><span>${item.source === "exness" ? "Harga bid/ask Exness · pembaruan setiap 2 detik." : item.source === "fastforex" ? "Harga FastForex · pembaruan setiap 8 detik." : item.source === "binance" ? "Harga Binance · USDT proxy." : "Harga XAUUSD Exness live; sumber harga aset lain tercantum per simbol."} Data pasar informatif, bukan rekomendasi trading.</span></div>`
       : state.exnessPriceStatus === "market-closed"
@@ -167,43 +165,48 @@ function renderSignal() {
           ? '<div class="demo-banner"><strong>STALE • EXNESS</strong><span>Harga terakhir tersimpan sedang ditampilkan; menunggu tick baru.</span></div>'
           : `<div class="demo-banner"><strong>MODE DEMO</strong><span>${state.exnessPriceStatus === "error" ? "Koneksi harga Exness belum tersedia; periksa konfigurasi server." : state.fastForexStatus === "error" ? "FastForex tidak tersedia; pasangan forex menggunakan simulasi." : "Harga simulasi untuk forex, emas, dan indeks; aset kripto dapat memakai ticker publik Binance (USDT proxy)."} Bukan rekomendasi trading.</span></div>`}
     <div class="card">
-      <div class="live-row"><span class="live-status"><i class="live-dot"></i> LIVE SIGNAL</span><span class="pill green">● ACTIVE</span></div>
+      <div class="signal-card-top"><span class="live-status"><i class="signal-pulse">◉</i> LIVE SIGNAL</span><div class="signal-status-actions"><button class="alerts-toggle" data-action="alerts" aria-label="Alerts ${localStorage.getItem("atb-alerts") === "on" ? "on" : "off"}">♧ <span>${localStorage.getItem("atb-alerts") === "on" ? "Alerts on" : "Alerts off"}</span></button><span class="pill green"><i class="live-dot"></i> ACTIVE</span></div></div>
       <div class="signal-toolbar">
         <div class="segmented" role="group" aria-label="Mode sinyal">
           <button data-mode="SCALPING" class="${state.mode === "SCALPING" ? "active" : ""}">SCALPING</button>
           <button data-mode="INTRADAY" class="${state.mode === "INTRADAY" ? "active" : ""}">INTRADAY</button>
         </div>
-        <div class="countdown-card"><span>Next<br>signal</span><strong>${countdown}</strong></div>
+        <div class="countdown-card"><span>◷ &nbsp;Next<br>signal</span><strong>${countdown}</strong></div>
       </div>
       <div class="signal-asset">
-        <div><h3 class="symbol-name">${escapeHTML(item.symbol)}</h3><p class="symbol-desc">${escapeHTML(item.name)}</p><p class="issued-at">Issued ${issued} WITA · ${isLive ? "LIVE DATA" : "DEMO"}</p></div>
+        <div><h3 class="symbol-name">${escapeHTML(item.symbol.replace(/m$/, ""))}</h3><p class="symbol-desc">${escapeHTML(item.name)}</p><p class="issued-at">Issued ${issued} MYT/WITA <span>•</span> just now</p></div>
         <div class="direction-badge ${state.direction === "SELL" ? "sell" : ""}">${state.direction === "BUY" ? "↗ BUY" : "↘ SELL"}</div>
       </div>
       <div class="price-row">
-        <div><span class="price-label">${item.source === "exness-stale" ? "STALE · EXNESS" : isLive ? "LIVE • REAL-TIME" : "LIVE • SIMULATED"}${item.source === "exness" || item.source === "exness-stale" ? " · EXNESS" : item.source === "fastforex" ? " · FASTFOREX" : item.source === "binance" ? " · BINANCE/USDT" : ""}</span><strong class="live-price">${formatPrice(item.price)}</strong></div>
-        <div class="floating-value ${pnl < 0 ? "negative" : ""}"><small>FLOATING · ${state.lot.toFixed(2)} LOT</small>${pips >= 0 ? "+" : ""}${pips.toFixed(1)} pips <span class="tiny">(${pnl >= 0 ? "+" : ""}${moneyIDR.format(pnl)})</span></div>
+        <div class="live-price-block"><span class="price-label">${item.source === "exness-stale" ? "STALE · EXNESS" : isLive ? "LIVE" : "LIVE • SIMULATED"}</span><strong class="live-price">${formatPrice(item.price)}</strong></div>
+        <div class="floating-value ${pnl < 0 ? "negative" : ""}"><small>FLOATING</small><strong>${pips >= 0 ? "+" : ""}${pips.toFixed(1)} pips</strong><span class="tiny">${pnl >= 0 ? "+" : ""}${moneyIDR.format(pnl)} · ${state.lot.toFixed(2)} LOT</span></div>
       </div>
       <div class="progress-wrap">
-        <div class="level-track">
+        <div class="current-price-tag" style="left:${progressPercent}%">${formatPrice(item.price)}</div>
+        <div class="level-track" style="--progress:${progressPercent}%">
           <i class="track-mark sl" style="left:0%"></i><i class="track-mark entry" style="left:22%"></i><i class="track-mark" style="left:48%"></i><i class="track-mark" style="left:73%"></i><i class="track-mark" style="left:100%"></i>
-          <i class="track-current" style="left:${(currentPosition * 100).toFixed(1)}%"></i>
+          <i class="track-current" style="left:${progressPercent}%"></i>
         </div>
         <div class="track-labels"><span class="sl-text">SL</span><span class="entry-text">EN</span><span>TP1</span><span>TP2</span><span>TP3</span></div>
       </div>
       <div class="levels-table">${levelData.map((level) => `
-        <div class="level-row ${level.hit ? "hit" : ""}">
+        <button class="level-row ${level.hit ? "hit" : ""}" data-copy="${level.value.toFixed(item.digits)}" aria-label="Salin ${level.key} ${formatPrice(level.value)} untuk MT5">
           <strong class="${level.label}">${level.key}${level.hit ? ' <span class="pill green">✓ HIT</span>' : ""}</strong>
           <span class="level-price">${formatPrice(level.value)}</span><span class="pnl">${level.profit}</span>
-          <button class="copy-level" data-copy="${formatPrice(level.value)}" aria-label="Salin harga ${level.key}" title="Salin harga">▢</button>
-        </div>`).join("")}</div>
-      <p class="muted tiny">Ketuk nilai level untuk menyalin harga ke clipboard.</p>
+          <span class="copy-level" aria-hidden="true" title="Salin harga">▢</span>
+        </button>`).join("")}</div>
+      <p class="copy-hint">Tap a price to copy it for MT5</p>
     </div>
+    <section class="before-enter">
+      <h2>BEFORE YOU ENTER</h2>
+      <button class="execution-step" data-goto="chart"><span class="step-number">01</span><span class="step-copy"><strong>Check the chart</strong><small>Confirm price is near the entry zone</small></span><span class="step-icon">♧</span></button>
+      <button class="execution-step" data-goto="calc"><span class="step-number">02</span><span class="step-copy"><strong>Size your lot</strong><small>Risk Calculator — risk only what you can lose</small></span><span class="step-icon">▦</span></button>
+    </section>
     <div class="card reversal-card">
       <div><span class="eyebrow-gold">REVERSAL TRIGGER PRICE</span><strong>${formatPrice(state.trigger)}</strong><p class="muted tiny">${state.direction === "BUY" ? "Batas bawah untuk membalik BUY → SELL" : "Batas atas untuk membalik SELL → BUY"}</p></div>
       <div><span class="pill ${state.reversal ? "green" : ""}">${state.reversal ? "ON" : "OFF"}</span><button class="switch ${state.reversal ? "on" : ""}" data-action="toggle-reversal" role="switch" aria-checked="${state.reversal}" aria-label="Auto-Reversal ${state.reversal ? "aktif" : "nonaktif"}"></button></div>
     </div>
     ${state.reversalMessage ? `<div class="reversal-alert">↻ ${escapeHTML(state.reversalMessage)}</div>` : ""}
-    <div class="card"><div class="card-title"><h3>SEBELUM ENTRY</h3><span class="pill gold">RISK FIRST</span></div><p class="muted tiny">Periksa chart, tetapkan risiko yang sanggup ditanggung, dan verifikasi harga pada broker Anda sebelum mengambil keputusan.</p><div class="live-row"><button class="button-secondary" data-goto="chart">▥ Buka chart</button><button class="button-quiet" data-goto="quotes">⇄ Lihat quotes</button></div></div>
     <div class="card install-card"><div class="install-icon">⌑</div><h3>Pasang aplikasi di ponsel Anda</h3><p>Tambahkan Ardiansyah Trader Borneo Gold ke layar utama untuk akses cepat dan pengalaman layar penuh.</p><button class="button-primary" data-action="install">${state.installPrompt ? "↓ INSTAL APLIKASI" : "CARA INSTAL APLIKASI"}</button><p class="install-help hidden" id="install-help">Android: buka menu browser lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”. iPhone: ketuk Bagikan → Tambahkan ke Layar Utama.</p></div>
   `;
 }
@@ -405,6 +408,7 @@ function maybeReverse() {
 }
 
 function updatePrices() {
+  if (document.getElementById("app-shell").hidden) return;
   state.tickNumber += 1;
   state.lastTick = Date.now();
   for (const item of symbols) {
@@ -437,7 +441,7 @@ function markFastForexFallback() {
 }
 
 async function updateFastForexQuotes() {
-  if (state.fastForexInFlight || document.visibilityState !== "visible") return;
+  if (document.getElementById("app-shell").hidden || state.fastForexInFlight || document.visibilityState !== "visible") return;
   state.fastForexInFlight = true;
   try {
     const response = await fetch("/api/quotes", { cache: "no-store" });
@@ -483,7 +487,7 @@ async function updateFastForexQuotes() {
 }
 
 async function updateExnessPrice() {
-  if (state.exnessPriceInFlight || document.visibilityState !== "visible") return;
+  if (document.getElementById("app-shell").hidden || state.exnessPriceInFlight || document.visibilityState !== "visible") return;
   state.exnessPriceInFlight = true;
   try {
     const response = await fetch("/api/exness-price", { cache: "no-store" });
@@ -533,7 +537,7 @@ async function updateExnessPrice() {
 }
 
 async function updateBinanceQuotes() {
-  if (Date.now() < state.binanceRetryAt) return;
+  if (document.getElementById("app-shell").hidden || Date.now() < state.binanceRetryAt) return;
   try {
     const response = await fetch("https://api.binance.com/api/v3/ticker/price", { cache: "no-store" });
     if (!response.ok) return;
@@ -556,7 +560,7 @@ async function updateBinanceQuotes() {
 async function copyText(value) {
   try {
     await navigator.clipboard.writeText(value);
-    showToast(`Disalin: ${value}`);
+    showToast(`Copied for MT5: ${value}`);
   } catch {
     const textarea = document.createElement("textarea");
     textarea.value = value;
@@ -566,25 +570,32 @@ async function copyText(value) {
     textarea.select();
     const copied = document.execCommand("copy");
     textarea.remove();
-    showToast(copied ? `Disalin: ${value}` : "Clipboard tidak tersedia di browser ini.");
+    showToast(copied ? `Copied for MT5: ${value}` : "Clipboard tidak tersedia di browser ini.");
   }
 }
 
 function openModal(content) {
   const backdrop = document.getElementById("modal-backdrop");
+  state.modalTrigger = document.activeElement;
   document.getElementById("modal-card").innerHTML = content;
   backdrop.hidden = false;
+  document.body.classList.add("modal-open");
+  backdrop.querySelector(".modal-card").scrollTop = 0;
+  backdrop.querySelector(".modal-card button")?.focus();
 }
 
 function closeModal() {
-  document.getElementById("modal-backdrop").hidden = true;
+  const backdrop = document.getElementById("modal-backdrop");
+  backdrop.hidden = true;
+  document.body.classList.remove("modal-open");
   state.quoteActionSymbol = null;
+  state.modalTrigger?.focus?.();
 }
 
 function openMarketActions(symbol) {
   state.quoteActionSymbol = symbol;
   const item = getSymbol(symbol);
-  openModal(`<div class="modal-head"><h3>${escapeHTML(item.symbol)}</h3><button class="icon-button" data-action="close-modal" aria-label="Tutup">×</button></div>
+  openModal(`<div class="modal-head"><h3 id="modal-title">${escapeHTML(item.symbol)}</h3><button class="icon-button" data-action="close-modal" aria-label="Tutup">×</button></div>
     <p class="muted tiny">${escapeHTML(item.name)} · ${formatPrice(item.price, item)}</p>
     <div class="market-actions"><button data-market-action="chart">▥ Buka Chart</button><button data-market-action="signal">⌖ Lihat Sinyal</button><button data-market-action="copy">▢ Salin Harga</button></div>`);
 }
@@ -623,10 +634,37 @@ function installApp() {
       renderTab(state.tab);
     });
   } else {
+    const accessHelp = document.getElementById("access-install-help");
+    if (!document.getElementById("access-screen").hidden && accessHelp) {
+      accessHelp.hidden = !accessHelp.hidden;
+      return;
+    }
     const help = document.getElementById("install-help");
     if (help) help.classList.toggle("hidden");
     else showToast("Buka menu browser dan pilih “Instal aplikasi” atau “Tambahkan ke layar utama”.");
   }
+}
+
+function openDashboard() {
+  sessionStorage.setItem("atb-access-demo", "open");
+  document.getElementById("access-screen").hidden = true;
+  document.getElementById("app-shell").hidden = false;
+  renderTab(state.tab);
+  updateFastForexQuotes();
+  updateExnessPrice();
+  updateBinanceQuotes();
+}
+
+function openAccessDemo() {
+  const key = document.getElementById("access-key");
+  if (!key.value.trim()) {
+    key.focus();
+    showToast("Masukkan kunci akses untuk membuka mode demo.");
+    return;
+  }
+  key.value = "";
+  showToast("Dashboard demo dibuka. Kunci belum diverifikasi server.");
+  openDashboard();
 }
 
 function updateAlerts() {
@@ -678,6 +716,21 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (target.dataset.action === "install") { installApp(); return; }
+  if (target.dataset.action === "toggle-access-key") {
+    const key = document.getElementById("access-key");
+    const reveal = key.type === "password";
+    key.type = reveal ? "text" : "password";
+    target.setAttribute("aria-label", reveal ? "Sembunyikan kunci akses" : "Tampilkan kunci akses");
+    return;
+  }
+  if (target.dataset.action === "dismiss-install") {
+    document.getElementById("access-install").hidden = true;
+    return;
+  }
+  if (target.dataset.action === "forgot-access" || target.dataset.action === "get-access") {
+    showToast("Hubungi administrator untuk mendapatkan kunci akses.");
+    return;
+  }
   if (target.dataset.action === "admin" || target.id === "profile-button") { openAdminModal(); return; }
   if (target.dataset.action === "close-modal") { closeModal(); return; }
   if (target.dataset.action === "admin-logout") {
@@ -785,6 +838,11 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("submit", (event) => {
+  if (event.target.id === "access-form") {
+    event.preventDefault();
+    openAccessDemo();
+    return;
+  }
   if (event.target.id === "admin-login") {
     event.preventDefault();
     if (document.getElementById("admin-pin").value === "Ardinasyah12345") {
@@ -842,6 +900,9 @@ document.addEventListener("submit", (event) => {
 document.getElementById("modal-backdrop").addEventListener("click", (event) => {
   if (event.target.id === "modal-backdrop") closeModal();
 });
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !document.getElementById("modal-backdrop").hidden) closeModal();
+});
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   state.installPrompt = event;
@@ -872,14 +933,28 @@ if (savedSignal) {
 }
 
 renderTab("signal");
+if (sessionStorage.getItem("atb-access-demo") === "open") {
+  document.getElementById("access-screen").hidden = true;
+  document.getElementById("app-shell").hidden = false;
+  updateFastForexQuotes();
+  updateExnessPrice();
+  updateBinanceQuotes();
+}
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   navigator.serviceWorker.register("./sw.js").catch(() => showToast("Mode offline belum aktif di browser ini."));
 }
 window.setInterval(updatePrices, 1600);
-window.setInterval(updateBinanceQuotes, 15000);
-window.setInterval(updateFastForexQuotes, 8000);
-window.setInterval(updateExnessPrice, 2000);
 window.setInterval(() => {
+  if (!document.getElementById("app-shell").hidden) updateBinanceQuotes();
+}, 15000);
+window.setInterval(() => {
+  if (!document.getElementById("app-shell").hidden) updateFastForexQuotes();
+}, 8000);
+window.setInterval(() => {
+  if (!document.getElementById("app-shell").hidden) updateExnessPrice();
+}, 2000);
+window.setInterval(() => {
+  if (document.getElementById("app-shell").hidden) return;
   state.countdown = state.countdown <= 0 ? (state.mode === "SCALPING" ? 29 * 60 + 13 : 59 * 60 + 13) : state.countdown - 1;
   if (state.tab === "signal" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") renderSignal();
 }, 1000);

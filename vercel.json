@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/logo-borneo.png",
+      "destination": "/assets/brand-mark.svg"
+    }
+  ]
+}

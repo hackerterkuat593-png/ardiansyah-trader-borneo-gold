@@ -21,6 +21,8 @@ Supported non-gold forex pairs can additionally use FastForex by exporting `FAST
 
 Open `http://localhost:4173` in a browser. Gold quotes poll every 2 seconds; supported FastForex pairs poll every 8 seconds while the page is visible. EURUSD and GBPUSD are inverted from FastForex USD-base rates, while USDJPY uses its USD-base rate directly. The browser never caches API quotes.
 
+The access-key landing page is a visual demo gate only: a non-empty value opens the dashboard locally, and no key is sent to or verified by a server. It is not authentication.
+
 Use the browser's install action or the in-app install prompt. Installation and service-worker caching require HTTPS or localhost.
 
 ## Prototype boundaries

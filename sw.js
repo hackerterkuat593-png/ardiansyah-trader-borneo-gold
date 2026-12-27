@@ -1,9 +1,10 @@
-const CACHE_NAME = "atb-gold-v3";
+const CACHE_NAME = "atb-gold-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./logo-borneo.png",
   "./manifest.webmanifest",
   "./assets/brand-mark.svg"
 ];
