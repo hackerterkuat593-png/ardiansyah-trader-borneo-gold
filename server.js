@@ -104,5 +104,5 @@ async function handleRequest(request, response) {
 http.createServer((request, response) => {
   handleRequest(request, response).catch(() => sendJson(response, 500, { error: "internal_error" }));
 }).listen(PORT, () => {
-  console.log(`Ardiansyah Trader Borneo Gold listening on port ${PORT}`);
+  console.log(`Ardiansyah Trader Borneo listening on port ${PORT}`);
 });

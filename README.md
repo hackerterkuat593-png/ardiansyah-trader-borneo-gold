@@ -1,4 +1,4 @@
-# Ardiansyah Trader Borneo Gold — PWA prototype
+# Ardiansyah Trader Borneo — PWA prototype
 
 Installable, mobile-first PWA served by a small Node.js server or Vercel Functions. Live XAUUSD bid/ask prices use the server-side Exness Trader API through `/api/exness-price`; supported non-gold forex quotes can use `/api/quotes`.
 

@@ -107,6 +107,7 @@ function showToast(message) {
 }
 
 function setTab(tab) {
+  if (!document.getElementById("modal-backdrop").hidden) closeModal(false);
   state.tab = tab;
   document.querySelectorAll(".view").forEach((section) => {
     const active = section.id === `view-${tab}`;
@@ -207,7 +208,7 @@ function renderSignal() {
       <div><span class="pill ${state.reversal ? "green" : ""}">${state.reversal ? "ON" : "OFF"}</span><button class="switch ${state.reversal ? "on" : ""}" data-action="toggle-reversal" role="switch" aria-checked="${state.reversal}" aria-label="Auto-Reversal ${state.reversal ? "aktif" : "nonaktif"}"></button></div>
     </div>
     ${state.reversalMessage ? `<div class="reversal-alert">↻ ${escapeHTML(state.reversalMessage)}</div>` : ""}
-    <div class="card install-card"><div class="install-icon">⌑</div><h3>Pasang aplikasi di ponsel Anda</h3><p>Tambahkan Ardiansyah Trader Borneo Gold ke layar utama untuk akses cepat dan pengalaman layar penuh.</p><button class="button-primary" data-action="install">${state.installPrompt ? "↓ INSTAL APLIKASI" : "CARA INSTAL APLIKASI"}</button><p class="install-help hidden" id="install-help">Android: buka menu browser lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”. iPhone: ketuk Bagikan → Tambahkan ke Layar Utama.</p></div>
+    <div class="card install-card"><div class="install-icon">⌑</div><h3>Pasang aplikasi di ponsel Anda</h3><p>Tambahkan Ardiansyah Trader Borneo ke layar utama untuk akses cepat dan pengalaman layar penuh.</p><button class="button-primary" data-action="install">${state.installPrompt ? "↓ INSTAL APLIKASI" : "CARA INSTAL APLIKASI"}</button><p class="install-help hidden" id="install-help">Android: buka menu browser lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”. iPhone: ketuk Bagikan → Tambahkan ke Layar Utama.</p></div>
   `;
 }
 
@@ -362,7 +363,7 @@ function renderCalc() {
     </div>
     <div class="card install-card"><div class="install-icon">⌑</div><h3>Instal aplikasi</h3><p>Gunakan menu browser untuk menambahkan PWA ke layar utama. Aplikasi dapat dibuka kembali saat offline dengan tampilan terakhir.</p><button class="button-primary" data-action="install">${state.installPrompt ? "↓ INSTAL APLIKASI" : "PANDUAN INSTALASI"}</button></div>
     <div class="card"><div class="card-title"><h3>ADMINISTRASI</h3><button class="button-quiet" data-action="admin">${state.adminAuthenticated ? "Buka Panel" : "Masuk Admin"}</button></div><p class="muted tiny">Panel prototipe menyimpan pengaturan lokal di browser ini. PIN client-side tidak mengamankan data produksi.</p></div>
-    <p class="muted tiny" style="text-align:center">ARDIANSYAH TRADER BORNEO GOLD · PWA PROTOTIPE</p>
+    <p class="muted tiny" style="text-align:center">ARDIANSYAH TRADER BORNEO · PWA PROTOTIPE</p>
   `;
 }
 
@@ -579,17 +580,20 @@ function openModal(content) {
   state.modalTrigger = document.activeElement;
   document.getElementById("modal-card").innerHTML = content;
   backdrop.hidden = false;
+  backdrop.classList.add("is-open");
   document.body.classList.add("modal-open");
   backdrop.querySelector(".modal-card").scrollTop = 0;
   backdrop.querySelector(".modal-card button")?.focus();
 }
 
-function closeModal() {
+function closeModal(restoreFocus = true) {
   const backdrop = document.getElementById("modal-backdrop");
+  backdrop.classList.remove("is-open");
   backdrop.hidden = true;
   document.body.classList.remove("modal-open");
+  document.documentElement.classList.remove("modal-open");
   state.quoteActionSymbol = null;
-  state.modalTrigger?.focus?.();
+  if (restoreFocus) state.modalTrigger?.focus?.();
 }
 
 function openMarketActions(symbol) {
@@ -910,7 +914,7 @@ window.addEventListener("beforeinstallprompt", (event) => {
 });
 window.addEventListener("appinstalled", () => {
   state.installPrompt = null;
-  showToast("Ardiansyah Trader Borneo Gold berhasil dipasang.");
+  showToast("Ardiansyah Trader Borneo berhasil dipasang.");
 });
 
 const savedSignal = localStorage.getItem("atb-demo-signal");
@@ -932,6 +936,7 @@ if (savedSignal) {
   }
 }
 
+closeModal(false);
 renderTab("signal");
 if (sessionStorage.getItem("atb-access-demo") === "open") {
   document.getElementById("access-screen").hidden = true;

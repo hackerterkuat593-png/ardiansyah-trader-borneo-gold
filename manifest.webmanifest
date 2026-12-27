@@ -1,6 +1,6 @@
 {
-  "name": "Ardiansyah Trader Borneo Gold",
-  "short_name": "ATB Gold",
+  "name": "Ardiansyah Trader Borneo",
+  "short_name": "ATB",
   "description": "Terminal sinyal trading dengan data demonstrasi.",
   "start_url": "./",
   "scope": "./",
