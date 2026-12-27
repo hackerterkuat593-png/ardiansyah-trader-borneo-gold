@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="theme-color" content="#090A0F" />
     <meta name="description" content="Terminal sinyal trading Ardiansyah Trader Borneo Gold." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./assets/brand-mark.svg" type="image/svg+xml" />
@@ -11,14 +11,42 @@
     <title>Ardiansyah Trader Borneo Gold</title>
   </head>
   <body>
-    <div class="app-shell">
+    <section class="access-screen" id="access-screen" aria-labelledby="access-title">
+      <div class="access-status"><i></i> ARDIANSYAH TRADER BORNEO <span>•</span> SIAP</div>
+      <div class="circuit-hero" aria-hidden="true">
+        <svg class="circuit-lines" viewBox="0 0 360 300" fill="none">
+          <path d="M180 0v59m0 182v59M0 150h70m220 0h70M55 36l56 56m138 116 56 56M305 36l-56 56M111 208l-56 56M100 0v57l28 28m132 130 28 28v57M260 0v57l-28 28m-132 123-28 28v64M0 90h84l32 32m128 56 32 32h84M0 210h84l32-32m128-56 32-32h84" />
+          <circle cx="180" cy="8" r="3"/><circle cx="180" cy="292" r="3"/><circle cx="8" cy="150" r="3"/><circle cx="352" cy="150" r="3"/>
+          <circle cx="58" cy="39" r="3"/><circle cx="302" cy="39" r="3"/><circle cx="58" cy="261" r="3"/><circle cx="302" cy="261" r="3"/>
+          <circle cx="100" cy="8" r="3"/><circle cx="260" cy="8" r="3"/><circle cx="100" cy="292" r="3"/><circle cx="260" cy="292" r="3"/>
+        </svg>
+        <div class="circuit-emblem"><img src="/logo-borneo.png" alt="" onerror="this.onerror=null;this.src='./assets/brand-mark.svg'"></div>
+      </div>
+      <div class="access-brand"><h1 id="access-title">ARDIANSYAH TRADER <span>BORNEO</span></h1><p>SPEED <i>•</i> PRECISION <i>•</i> PROFIT</p></div>
+      <form class="access-form" id="access-form">
+        <label class="sr-only" for="access-key">Kunci akses</label>
+        <div class="access-input-wrap"><input id="access-key" type="password" autocomplete="off" placeholder="Masukkan kunci akses Anda"><button type="button" class="eye-toggle" data-action="toggle-access-key" aria-label="Tampilkan kunci akses">◎</button></div>
+        <button class="access-submit" type="submit">Buka dasbor</button>
+        <button class="access-link" type="button" data-action="forgot-access">Lupa kunci Anda?</button>
+      </form>
+      <aside class="access-install" id="access-install">
+        <div class="access-install-icon" aria-hidden="true">▣</div>
+        <div><h2>Instal Aplikasi Sinyal</h2><p>Satu ketukan dari Layar Utama Anda, layar penuh, dan peringatan sinyal real-time yang sampai ke ponsel Anda.</p>
+          <div class="access-install-actions"><button class="button-primary" data-action="install">↓ INSTAL APLIKASI</button><button class="button-quiet" data-action="dismiss-install">Nanti</button></div>
+          <p class="access-install-help" id="access-install-help" hidden>Gunakan menu browser lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”.</p>
+        </div>
+      </aside>
+      <button class="access-link access-footer" type="button" data-action="get-access">Belum punya kunci? <strong>Dapatkan akses</strong></button>
+      <p class="access-demo-note">Antarmuka akses demo lokal — belum memverifikasi kunci dengan layanan autentikasi.</p>
+    </section>
+
+    <div class="app-shell" id="app-shell" hidden>
       <header class="topbar">
         <div class="brand-lockup">
-          <img class="brand-mark" src="./assets/brand-mark.svg" alt="Logo Ardiansyah Trader Borneo Gold" />
+          <img class="brand-mark" src="/logo-borneo.png" alt="Logo Ardiansyah Trader Borneo" onerror="this.onerror=null;this.src='./assets/brand-mark.svg'" />
           <div>
-            <p class="eyebrow">ARDIANSYAH TRADER</p>
-            <h1>BORNEO <span>GOLD</span></h1>
-            <p class="brand-tagline">SPEED <i>•</i> PRECISION <i>•</i> DISCIPLINE</p>
+            <h1>ARDIANSYAH TRADER <span>BORNEO</span></h1>
+            <p class="brand-tagline">SPEED <i>•</i> PRECISION <i>•</i> PROFIT</p>
           </div>
         </div>
         <button class="icon-button profile-button" id="profile-button" aria-label="Buka panel admin" title="Panel admin">
@@ -36,10 +64,10 @@
 
       <nav class="bottom-nav" aria-label="Navigasi utama">
         <button class="nav-item active" data-tab="signal" aria-current="page"><span class="nav-icon">⌖</span><span>SIGNAL</span></button>
-        <button class="nav-item" data-tab="quotes"><span class="nav-icon">⇄</span><span>QUOTES</span></button>
-        <button class="nav-item" data-tab="chart"><span class="nav-icon">▥</span><span>CHART</span></button>
-        <button class="nav-item" data-tab="news"><span class="nav-icon">▤</span><span>NEWS PRO</span></button>
-        <button class="nav-item" data-tab="calc"><span class="nav-icon">⊞</span><span>CALC & MENU</span></button>
+        <button class="nav-item" data-tab="chart"><span class="nav-icon">♧</span><span>CHART</span></button>
+        <button class="nav-item" data-tab="quotes"><span class="nav-icon">⇄</span><span>MARKET</span></button>
+        <button class="nav-item" data-tab="news"><span class="nav-icon">▦</span><span>NEWS</span></button>
+        <button class="nav-item" data-tab="calc"><span class="nav-icon">☰</span><span>MENU</span></button>
       </nav>
     </div>
 
