@@ -10,9 +10,9 @@
   "theme_color": "#090a0f",
   "icons": [
     {
-      "src": "./assets/brand-mark.svg",
+      "src": "./assets/20261228_200228.png"
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": ""image/png"
       "purpose": "any maskable"
     }
   ]
