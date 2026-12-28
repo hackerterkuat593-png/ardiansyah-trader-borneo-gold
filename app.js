@@ -11,9 +11,9 @@ const symbols = [
   { symbol: "BATUSDm", name: "Basic Attention Token / US Dollar", icon: "B", price: 0.2218, digits: 4, pip: 0.0001, spread: 0.0014, binance: "BATUSDT" },
   { symbol: "BNBUSDm", name: "Binance Coin / US Dollar", icon: "B", price: 589.75, digits: 2, pip: 0.01, spread: 0.42, binance: "BNBUSDT" },
   { symbol: "DOTUSDm", name: "Polkadot / US Dollar", icon: "●", price: 6.84, digits: 2, pip: 0.01, spread: 0.03, binance: "DOTUSDT" },
-  { symbol: "EURUSDm", name: "Euro / US Dollar", icon: "€", price: 1.08428, digits: 5, pip: 0.0001, spread: 0.00018, fastForexPair: "EURUSD" },
-  { symbol: "GBPUSDm", name: "British Pound / US Dollar", icon: "£", price: 1.2745, digits: 5, pip: 0.0001, spread: 0.0002, fastForexPair: "GBPUSD" },
-  { symbol: "USDJPYm", name: "US Dollar / Japanese Yen", icon: "¥", price: 150.25, digits: 3, pip: 0.01, spread: 0.025, fastForexPair: "USDJPY" },
+  { symbol: "EURUSDm", name: "Euro / US Dollar", icon: "€", price: 1.08428, digits: 5, pip: 0.0001, spread: 0.00018, twelveDataSymbol: "EURUSDm" },
+  { symbol: "GBPUSDm", name: "British Pound / US Dollar", icon: "£", price: 1.2745, digits: 5, pip: 0.0001, spread: 0.0002, twelveDataSymbol: "GBPUSDm" },
+  { symbol: "USDJPYm", name: "US Dollar / Japanese Yen", icon: "¥", price: 150.25, digits: 3, pip: 0.01, spread: 0.025, twelveDataSymbol: "USDJPYm" },
   { symbol: "US30m", name: "Dow Jones Industrial Average", icon: "30", price: 39128.4, digits: 1, pip: 1, spread: 2.2 }
 ];
 
@@ -71,12 +71,9 @@ const state = {
   customCapital: "",
   installPrompt: null,
   binanceRetryAt: 0,
-  fastForexStatus: "loading",
-  fastForexUpdatedAt: null,
-  fastForexError: false,
-  fastForexInFlight: false,
-  exnessPriceStatus: "loading",
-  exnessPriceInFlight: false,
+  marketDataStatus: "loading",
+  marketDataInFlight: false,
+  forexDataStatus: "loading",
   signalReferenceSet: false,
   adminAuthenticated: false,
   adminPanelOpen: false,
@@ -133,7 +130,10 @@ function renderTab(tab) {
 
 function renderSignal() {
   const item = getSymbol();
-  const isLive = item.source === "exness" || item.source === "fastforex" || item.source === "binance";
+  const isMarketClosed = item.goldPrice
+    ? state.marketDataStatus === "market-closed"
+    : item.twelveDataSymbol && state.forexDataStatus === "market-closed";
+  const isLive = !isMarketClosed && ["finnhub", "twelvedata", "binance"].includes(item.source);
   const gain = (item.price - state.entry) * (state.direction === "BUY" ? 1 : -1);
   const pips = gain / item.pip;
   const pnl = gain * 100 * state.lot * 16000;
@@ -158,13 +158,13 @@ function renderSignal() {
 
   view("signal").innerHTML = `
     <h2 id="signal-title" class="sr-only">Live signal</h2>
-    ${isLive || state.exnessPriceStatus === "live"
-      ? `<div class="demo-banner live-data-banner"><strong>LIVE • REAL-TIME</strong><span>${item.source === "exness" ? "Harga bid/ask Exness · pembaruan setiap 2 detik." : item.source === "fastforex" ? "Harga FastForex · pembaruan setiap 8 detik." : item.source === "binance" ? "Harga Binance · USDT proxy." : "Harga XAUUSD Exness live; sumber harga aset lain tercantum per simbol."} Data pasar informatif, bukan rekomendasi trading.</span></div>`
-      : state.exnessPriceStatus === "market-closed"
-        ? '<div class="demo-banner"><strong>MARKET CLOSED</strong><span>Harga live Exness belum tersedia; menunggu sesi pasar berikutnya.</span></div>'
-        : state.exnessPriceStatus === "stale"
-          ? '<div class="demo-banner"><strong>STALE • EXNESS</strong><span>Harga terakhir tersimpan sedang ditampilkan; menunggu tick baru.</span></div>'
-          : `<div class="demo-banner"><strong>MODE DEMO</strong><span>${state.exnessPriceStatus === "error" ? "Koneksi harga Exness belum tersedia; periksa konfigurasi server." : state.fastForexStatus === "error" ? "FastForex tidak tersedia; pasangan forex menggunakan simulasi." : "Harga simulasi untuk forex, emas, dan indeks; aset kripto dapat memakai ticker publik Binance (USDT proxy)."} Bukan rekomendasi trading.</span></div>`}
+    ${isLive
+      ? `<div class="demo-banner live-data-banner"><strong><i class="live-dot"></i> LIVE • REAL-TIME</strong><span>Data ${item.source === "finnhub" ? "Finnhub" : item.source === "twelvedata" ? "Twelve Data" : "Binance / USDT proxy"} · pembaruan otomatis. Data pasar informatif, bukan rekomendasi trading.</span></div>`
+      : isMarketClosed
+        ? '<div class="demo-banner"><strong>MARKET CLOSED</strong><span>Pasar emas/forex tutup akhir pekan; menampilkan harga terakhir yang tersedia.</span></div>'
+        : state.marketDataStatus === "loading" && (item.goldPrice || item.twelveDataSymbol)
+          ? '<div class="demo-banner"><strong>MENGHUBUNGKAN</strong><span>Mengambil harga live dari Finnhub dan Twelve Data.</span></div>'
+          : `<div class="demo-banner"><strong>MODE DEMO</strong><span>${item.goldPrice ? "Harga live Finnhub dan Twelve Data belum tersedia; menggunakan harga simulasi." : item.twelveDataSymbol ? "Harga Twelve Data belum tersedia untuk pasangan ini; menggunakan harga simulasi." : "Instrumen ini menggunakan harga simulasi."} Bukan rekomendasi trading.</span></div>`}
     <div class="card">
       <div class="signal-card-top"><span class="live-status"><i class="signal-pulse">◉</i> LIVE SIGNAL</span><div class="signal-status-actions"><button class="alerts-toggle" data-action="alerts" aria-label="Alerts ${localStorage.getItem("atb-alerts") === "on" ? "on" : "off"}">♧ <span>${localStorage.getItem("atb-alerts") === "on" ? "Alerts on" : "Alerts off"}</span></button><span class="pill green"><i class="live-dot"></i> ACTIVE</span></div></div>
       <div class="signal-toolbar">
@@ -179,7 +179,7 @@ function renderSignal() {
         <div class="direction-badge ${state.direction === "SELL" ? "sell" : ""}">${state.direction === "BUY" ? "↗ BUY" : "↘ SELL"}</div>
       </div>
       <div class="price-row">
-        <div class="live-price-block"><span class="price-label">${item.source === "exness-stale" ? "STALE · EXNESS" : isLive ? "LIVE" : "LIVE • SIMULATED"}</span><strong class="live-price">${formatPrice(item.price)}</strong></div>
+        <div class="live-price-block"><span class="price-label">${isLive ? "LIVE" : isMarketClosed ? "MARKET CLOSED" : state.marketDataStatus === "loading" && (item.goldPrice || item.twelveDataSymbol) ? "CONNECTING" : "LIVE • SIMULATED"}</span><strong class="live-price">${formatPrice(item.price)}</strong></div>
         <div class="floating-value ${pnl < 0 ? "negative" : ""}"><small>FLOATING</small><strong>${pips >= 0 ? "+" : ""}${pips.toFixed(1)} pips</strong><span class="tiny">${pnl >= 0 ? "+" : ""}${moneyIDR.format(pnl)} · ${state.lot.toFixed(2)} LOT</span></div>
       </div>
       <div class="progress-wrap">
@@ -214,17 +214,17 @@ function renderSignal() {
 
 function renderQuotes() {
   const filtered = symbols.filter((item) => `${item.symbol} ${item.name}`.toLowerCase().includes(state.search.toLowerCase()));
-  const liveForexCount = symbols.filter((item) => item.source === "fastforex").length;
-  const liveGoldCount = symbols.filter((item) => item.source === "exness").length;
+  const liveForexCount = state.forexDataStatus !== "market-closed" && symbols.filter((item) => item.twelveDataSymbol && item.source === "twelvedata").length;
+  const liveGoldCount = state.marketDataStatus !== "market-closed" && symbols.filter((item) => item.goldPrice && ["finnhub", "twelvedata"].includes(item.source)).length;
   view("quotes").innerHTML = `
     <div class="section-heading"><div><p class="eyebrow-gold">MARKET WATCH</p><h2 id="quotes-title">Quotes</h2><p>Harga indikatif · Server ${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date())} WITA</p></div><span class="pill gold">${symbols.length} SYMBOLS</span></div>
     ${liveForexCount || liveGoldCount
-      ? `<div class="demo-banner live-data-banner"><strong>LIVE • REAL-TIME</strong><span>${liveGoldCount ? "Exness · harga bid/ask XAUUSD diperbarui tiap 2 detik. " : ""}${liveForexCount ? "FastForex · pasangan forex yang didukung diperbarui tiap 8 detik. " : ""}Aset lain memakai sumber yang tercantum per simbol.</span></div>`
-      : state.exnessPriceStatus === "market-closed"
-        ? '<div class="demo-banner"><strong>MARKET CLOSED</strong><span>Harga live Exness belum tersedia; menunggu sesi pasar berikutnya.</span></div>'
-        : state.exnessPriceStatus === "stale"
-          ? '<div class="demo-banner"><strong>STALE • EXNESS</strong><span>Harga terakhir tersimpan sedang ditampilkan; menunggu tick baru.</span></div>'
-          : `<div class="demo-banner"><strong>DATA DEMO</strong><span>${state.exnessPriceStatus === "error" ? "Koneksi harga Exness belum tersedia; periksa konfigurasi server." : state.fastForexStatus === "error" ? "FastForex tidak tersedia; pasangan forex menggunakan simulasi." : "Pasangan forex masih simulasi."} Emas menggunakan simulasi hingga koneksi Exness tersedia; aset kripto yang didukung dapat memakai Binance public API (USDT proxy).</span></div>`}
+      ? `<div class="demo-banner live-data-banner"><strong><i class="live-dot"></i> LIVE • REAL-TIME</strong><span>${liveGoldCount ? `Gold: ${symbols.find((item) => item.goldPrice && ["finnhub", "twelvedata"].includes(item.source)).source === "finnhub" ? "Finnhub" : "Twelve Data"}. ` : ""}${liveForexCount ? "Pasangan forex: Twelve Data. " : ""}Aset lain memakai sumber yang tercantum per simbol.</span></div>`
+      : state.marketDataStatus === "market-closed"
+        ? '<div class="demo-banner"><strong>MARKET CLOSED</strong><span>Pasar emas tutup akhir pekan; menampilkan harga terakhir yang tersedia.</span></div>'
+        : state.marketDataStatus === "loading"
+          ? '<div class="demo-banner"><strong>MENGHUBUNGKAN</strong><span>Mengambil harga live dari Finnhub dan Twelve Data.</span></div>'
+          : '<div class="demo-banner"><strong>DATA DEMO</strong><span>Finnhub/Twelve Data belum menyediakan harga live; instrumen terkait menggunakan harga simulasi. Aset kripto yang didukung dapat memakai Binance public API (USDT proxy).</span></div>'}
     <input class="search-box" id="quote-search" type="search" placeholder="⌕  Cari simbol atau market…" value="${escapeHTML(state.search)}" aria-label="Cari market">
     <div class="market-list">${filtered.length ? filtered.map((item) => {
       const change = item.change || 0;
@@ -235,7 +235,7 @@ function renderQuotes() {
       return `<button class="market-row" data-market="${item.symbol}">
         <div class="market-meta"><span class="asset-icon">${escapeHTML(item.icon)}</span><div><div class="market-title">${escapeHTML(item.symbol)}</div><div class="market-desc">${escapeHTML(item.name)}</div><div class="market-change ${change < 0 ? "negative" : ""}">${change >= 0 ? "+" : ""}${change.toFixed(2)}% · ${item.spread.toFixed(item.digits > 3 ? 4 : 2)} spread</div></div></div>
         <div class="market-prices"><span><small>BID</small><b>${formatPrice(bid, item)}</b></span><span><small>ASK</small><b class="ask-price">${formatPrice(ask, item)}</b></span></div>
-        <div class="market-subrow"><span>L ${formatPrice(item.low ?? low, item)} &nbsp; H ${formatPrice(item.high ?? high, item)}</span><span class="source-tag">${item.source === "exness" ? "EXNESS · LIVE" : item.source === "exness-stale" ? "EXNESS · STALE" : item.source === "fastforex" ? "FASTFOREX · LIVE" : item.source === "binance" ? "BINANCE / USDT" : "SIMULATED"}</span></div>
+        <div class="market-subrow"><span>L ${formatPrice(item.low ?? low, item)} &nbsp; H ${formatPrice(item.high ?? high, item)}</span><span class="source-tag">${item.goldPrice && state.marketDataStatus === "market-closed" || item.twelveDataSymbol && state.forexDataStatus === "market-closed" ? "MARKET CLOSED" : item.source === "finnhub" ? "FINNHUB · LIVE" : item.source === "twelvedata" ? "TWELVE DATA · LIVE" : item.source === "binance" ? "BINANCE / USDT" : "SIMULATED"}</span></div>
       </button>`;
     }).join("") : '<div class="empty-state">Tidak ada simbol yang cocok.</div>'}</div>
   `;
@@ -413,10 +413,14 @@ function updatePrices() {
   state.tickNumber += 1;
   state.lastTick = Date.now();
   for (const item of symbols) {
-    if (item.source === "exness" || item.source === "exness-stale" || item.source === "fastforex") {
+    if (["finnhub", "twelvedata"].includes(item.source)) {
       continue;
     } else if (item.binance && item.livePrice) {
       item.price = item.livePrice;
+    } else if (item.goldPrice && state.marketDataStatus !== "simulated") {
+      continue;
+    } else if (item.twelveDataSymbol && state.forexDataStatus !== "simulated") {
+      continue;
     } else {
       const volatility = item.price * (item.symbol === "XAUUSDm" ? .000025 : .00009);
       item.price += (Math.random() - .48) * volatility;
@@ -430,108 +434,77 @@ function updatePrices() {
   if (state.tab === "chart") updateChartPrices();
 }
 
-function markFastForexFallback() {
-  for (const item of symbols) {
-    if (item.source !== "fastforex") continue;
-    item.source = "simulated";
-    delete item.livePrice;
-    delete item.high;
-    delete item.low;
-    delete item.referencePrice;
-  }
+function applyMarketQuote(item, quote) {
+  const price = Number(quote?.price);
+  if (!Number.isFinite(price) || price <= 0) return false;
+  const previous = item.price;
+  item.price = price;
+  item.livePrice = price;
+  item.source = quote.source;
+  item.low = Math.min(item.low ?? price, price);
+  item.high = Math.max(item.high ?? price, price);
+  item.referencePrice ??= price;
+  item.change = ((price - item.referencePrice) / item.referencePrice) * 100;
+  item.tickChange = previous ? ((price - previous) / previous) * 100 : 0;
+  return true;
 }
 
-async function updateFastForexQuotes() {
-  if (document.getElementById("app-shell").hidden || state.fastForexInFlight || document.visibilityState !== "visible") return;
-  state.fastForexInFlight = true;
+async function updateMarketPrices() {
+  if (document.getElementById("app-shell").hidden || state.marketDataInFlight || document.visibilityState !== "visible") return;
+  state.marketDataInFlight = true;
   try {
-    const response = await fetch("/api/quotes", { cache: "no-store" });
+    const response = await fetch("/api/market-prices", { cache: "no-store" });
     const payload = await response.json();
-    if (!response.ok || !payload.configured || payload.provider !== "fastforex") {
-      markFastForexFallback();
-      state.fastForexStatus = payload.configured ? "error" : "unconfigured";
-      state.fastForexError = Boolean(payload.configured);
-      return;
+    if (!response.ok || !["LIVE", "SIMULATED", "MARKET_CLOSED"].includes(payload.status)) {
+      throw new Error("Invalid Finnhub/Twelve Data market response.");
     }
 
-    const rates = payload.rates || {};
+    state.marketDataStatus = payload.status === "LIVE" ? "live" : payload.status.toLowerCase().replace("_", "-");
+    const goldQuote = payload.gold;
+    let hasGoldQuote = false;
     for (const item of symbols) {
-      if (!item.fastForexPair) continue;
-      const price = Number(rates[item.fastForexPair]);
-      if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid FastForex quote.");
-      const previous = item.price;
-      item.price = price;
-      item.livePrice = price;
-      item.source = "fastforex";
-      item.low = Math.min(item.low ?? price, price);
-      item.high = Math.max(item.high ?? price, price);
-      item.referencePrice ??= price;
-      item.change = ((price - item.referencePrice) / item.referencePrice) * 100;
-      item.tickChange = previous ? ((price - previous) / previous) * 100 : 0;
+      if (item.goldPrice && goldQuote) hasGoldQuote = applyMarketQuote(item, goldQuote) || hasGoldQuote;
     }
-
-    state.fastForexStatus = "live";
-    state.fastForexError = false;
-    state.fastForexUpdatedAt = payload.updatedAt || new Date().toISOString();
-    const selected = getSymbol();
-    if (selected.fastForexPair && !state.signalReferenceSet) setSignal(state.direction, selected.price);
-    maybeReverse();
-  } catch {
-    markFastForexFallback();
-    state.fastForexStatus = "error";
-    state.fastForexError = true;
-  } finally {
-    state.fastForexInFlight = false;
-    if (state.tab === "signal" || state.tab === "quotes") renderTab(state.tab);
-    if (state.tab === "chart") updateChartPrices();
-  }
-}
-
-async function updateExnessPrice() {
-  if (document.getElementById("app-shell").hidden || state.exnessPriceInFlight || document.visibilityState !== "visible") return;
-  state.exnessPriceInFlight = true;
-  try {
-    const response = await fetch("/api/exness-price", { cache: "no-store" });
-    const payload = await response.json();
-    if (payload.status === "MARKET_CLOSED" && !Number.isFinite(Number(payload.price))) {
-      state.exnessPriceStatus = "market-closed";
+    if (!hasGoldQuote && payload.status === "SIMULATED") {
       for (const item of symbols) {
-        if (item.goldPrice && item.source === "exness") item.source = "exness-stale";
+        if (item.goldPrice) {
+          item.source = "simulated";
+          delete item.livePrice;
+        }
       }
-      return;
-    }
-    const bid = Number(payload.bid);
-    const ask = Number(payload.ask);
-    const price = Number(payload.price) || (bid > 0 && ask > 0 ? (bid + ask) / 2 : NaN);
-    if (!response.ok || !Number.isFinite(price) || price <= 0 || !["LIVE", "STALE", "MARKET_CLOSED"].includes(payload.status)) {
-      throw new Error("Invalid Exness quote.");
-    }
-    for (const item of symbols) {
-      if (!item.goldPrice) continue;
-      const previous = item.price;
-      item.price = price;
-      item.livePrice = price;
-      item.source = payload.status === "LIVE" ? "exness" : "exness-stale";
-      item.bid = Number.isFinite(bid) && bid > 0 ? bid : price;
-      item.ask = Number.isFinite(ask) && ask > 0 ? ask : price;
-      item.low = Math.min(item.low ?? price, price);
-      item.high = Math.max(item.high ?? price, price);
-      item.referencePrice ??= price;
-      item.change = ((price - item.referencePrice) / item.referencePrice) * 100;
-      item.tickChange = previous ? ((price - previous) / previous) * 100 : 0;
     }
 
-    state.exnessPriceStatus = payload.status === "LIVE" ? "live" : payload.status === "MARKET_CLOSED" ? "market-closed" : "stale";
+    const forexQuotes = payload.forex || {};
+    let hasForexQuotes = false;
+    for (const item of symbols) {
+      if (!item.twelveDataSymbol) continue;
+      const applied = applyMarketQuote(item, forexQuotes[item.twelveDataSymbol]);
+      hasForexQuotes = applied || hasForexQuotes;
+      if (!applied && payload.status !== "MARKET_CLOSED") {
+        item.source = "simulated";
+        delete item.livePrice;
+      }
+    }
+    state.forexDataStatus = payload.status === "MARKET_CLOSED"
+      ? "market-closed"
+      : hasForexQuotes ? "live" : "simulated";
+
     const selected = getSymbol();
-    if (selected.goldPrice && !state.signalReferenceSet) setSignal(state.direction, selected.price);
+    if ((selected.goldPrice && hasGoldQuote || selected.twelveDataSymbol && hasForexQuotes) && !state.signalReferenceSet) {
+      setSignal(state.direction, selected.price);
+    }
     if (payload.status === "LIVE") maybeReverse();
   } catch {
-    state.exnessPriceStatus = "error";
+    state.marketDataStatus = "simulated";
+    state.forexDataStatus = "simulated";
     for (const item of symbols) {
-      if (item.goldPrice && item.source === "exness") item.source = "exness-stale";
+      if (item.goldPrice || item.twelveDataSymbol) {
+        item.source = "simulated";
+        delete item.livePrice;
+      }
     }
   } finally {
-    state.exnessPriceInFlight = false;
+    state.marketDataInFlight = false;
     if (state.tab === "signal" || state.tab === "quotes") renderTab(state.tab);
     if (state.tab === "chart") updateChartPrices();
   }
@@ -654,8 +627,7 @@ function openDashboard() {
   document.getElementById("access-screen").hidden = true;
   document.getElementById("app-shell").hidden = false;
   renderTab(state.tab);
-  updateFastForexQuotes();
-  updateExnessPrice();
+  updateMarketPrices();
   updateBinanceQuotes();
 }
 
@@ -941,8 +913,7 @@ renderTab("signal");
 if (sessionStorage.getItem("atb-access-demo") === "open") {
   document.getElementById("access-screen").hidden = true;
   document.getElementById("app-shell").hidden = false;
-  updateFastForexQuotes();
-  updateExnessPrice();
+  updateMarketPrices();
   updateBinanceQuotes();
 }
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
@@ -953,11 +924,8 @@ window.setInterval(() => {
   if (!document.getElementById("app-shell").hidden) updateBinanceQuotes();
 }, 15000);
 window.setInterval(() => {
-  if (!document.getElementById("app-shell").hidden) updateFastForexQuotes();
-}, 8000);
-window.setInterval(() => {
-  if (!document.getElementById("app-shell").hidden) updateExnessPrice();
-}, 2000);
+  if (!document.getElementById("app-shell").hidden) updateMarketPrices();
+}, 10000);
 window.setInterval(() => {
   if (document.getElementById("app-shell").hidden) return;
   state.countdown = state.countdown <= 0 ? (state.mode === "SCALPING" ? 29 * 60 + 13 : 59 * 60 + 13) : state.countdown - 1;
@@ -965,11 +933,9 @@ window.setInterval(() => {
 }, 1000);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
-    updateFastForexQuotes();
-    updateExnessPrice();
+    updateMarketPrices();
     updateBinanceQuotes();
   }
 });
-updateFastForexQuotes();
-updateExnessPrice();
+updateMarketPrices();
 updateBinanceQuotes();
