@@ -1,25 +1,23 @@
-# Ardiansyah Trader Borneo Gold — PWA prototype
+# Ardiansyah Trader Borneo — PWA prototype
 
-Installable, mobile-first PWA served by a small Node.js server or Vercel Functions. Live XAUUSD bid/ask prices use the server-side Exness Trader API through `/api/exness-price`; supported non-gold forex quotes can use `/api/quotes`.
+Installable, mobile-first PWA served by a small Node.js server or Vercel Functions. Gold prices use Finnhub first and Twelve Data as a fallback; supported forex pairs use Twelve Data through the server-side `/api/market-prices` endpoint.
 
-## Run locally with live gold and forex quotes
+## Run locally with live prices
 
 ```sh
 node server.js
 ```
 
-Configure these server-side environment variables in Vercel (or the local server environment):
+Configure provider keys in the server environment or Vercel project settings:
 
-- `EXNESS_API_KEY`: API key identifier.
-- `EXNESS_API_SECRET`: Ed25519 private signing key in Exness 128-character hex or PKCS#8 PEM format.
-- `EXNESS_DISCOVERY_BASE_URL`: Trader API Gateway hostname from Exness API Management DNS Hostnames.
-- `EXNESS_ACCOUNT_ID`: trading account ID; defaults to `29000343362`.
+- Finnhub: `FINNHUB_API_KEY` (also accepts `DELTA_API_KEY`; `DELTAAPISECRET` is recognized as a shared legacy alias if no explicit Finnhub key is set).
+- Twelve Data: `DELTAAPISECRET` (preferred) or `TWELVEDATA_API_KEY`.
 
-The backend signs Gateway discovery and WebSocket tick requests with Ed25519, discovers the account Access Point, then subscribes to XAUUSD/XAUUSDm ticks. The browser polls `/api/exness-price` every 2 seconds and never receives Exness credentials. A warm serverless instance returns its last quote as `STALE` or `MARKET_CLOSED` if Exness is unavailable; a cold instance reports `MARKET_CLOSED` during the common weekend closure window, otherwise `UNAVAILABLE`.
+The backend also accepts the corresponding `VITE_`-prefixed names when they are set as server environment variables. This project is not a Vite app: never read these keys from browser code or expose them through `import.meta.env`, `NEXT_PUBLIC_*`, or another public build-time variable. The browser only requests `/api/market-prices`; credentials are never included in its response.
 
-Supported non-gold forex pairs can additionally use FastForex by exporting `FASTFOREX_API_KEY` before starting the server. Do not put API keys or signing secrets in `app.js`, the manifest, any `NEXT_PUBLIC_*` variable, or a public `.env` file.
+Gold is requested from Finnhub's `OANDA:XAU_USD` quote API first. When that request fails or returns no valid quote, the server falls back to Twelve Data's `XAU/USD` price endpoint. EURUSD, GBPUSD, and USDJPY use Twelve Data. Gold updates are limited to one upstream attempt per provider per server instance every 10 seconds; forex requests are cached for 60 seconds to conserve API credits. The browser polls the server route every 10 seconds with caching disabled.
 
-Open `http://localhost:4173` in a browser. Gold quotes poll every 2 seconds; supported FastForex pairs poll every 8 seconds while the page is visible. EURUSD and GBPUSD are inverted from FastForex USD-base rates, while USDJPY uses its USD-base rate directly. The browser never caches API quotes.
+If a provider returns a valid price, the UI shows `LIVE • REAL-TIME`; when the relevant API key is absent or invalid, it shows simulated pricing. On the common Friday-evening through Sunday-evening UTC market closure, the API reports `MARKET_CLOSED` and retains any previously received gold price. Unsupported instruments may still use demo prices; Binance-supported crypto quotes are a public USDT proxy.
 
 The access-key landing page is a visual demo gate only: a non-empty value opens the dashboard locally, and no key is sent to or verified by a server. It is not authentication.
 
@@ -27,8 +25,6 @@ Use the browser's install action or the in-app install prompt. Installation and 
 
 ## Prototype boundaries
 
-- If Exness is unavailable, the endpoint returns the last quote available in that serverless instance or an explicit market status; prices in other instruments fall back to simulation when their provider is unavailable. Unsupported instruments such as indices remain simulated; Binance-supported crypto quotes may use Binance public data, where `USDT` is only a proxy for USD.
-- Macro news figures and analysis remain illustrative demo data. Exness and FastForex quotes are provider data and may be delayed or subject to provider terms and quotas.
 - Signal levels, auto-reversal, chart candles, news analysis, trade buttons, and the admin panel are local demonstrations. No orders are sent to a broker.
 - The client-side admin PIN is a visual/demo gate, not authentication. Never use it to protect production admin operations; implement server-side authentication and authorization first.
 - `assets/brand-mark.svg` is a compact vector interpretation of the supplied gold/crown/“LIVE” branding for the app icon and header. The original full-resolution artwork is not available as a project file; add that image asset if the exact artwork is required.

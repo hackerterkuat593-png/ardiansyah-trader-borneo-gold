@@ -48,6 +48,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .demo-banner { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 12px; padding: 10px 12px; border: 1px solid #d4af3732; border-radius: 11px; background: #d4af370c; color: #decf9b; font-size: 10px; line-height: 1.45; }
 .demo-banner strong { color: var(--gold); white-space: nowrap; letter-spacing: .07em; }
 .live-data-banner { border-color: #36d9873d; background: #36d9870d; color: #b7dfc9; }
+.demo-banner .live-dot { display: inline-block; margin-right: 5px; vertical-align: middle; }
 .live-data-banner strong { color: var(--green); }
 .live-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .live-status { display: inline-flex; align-items: center; gap: 8px; color: var(--green); font-size: 12px; font-weight: 850; letter-spacing: .12em; }
@@ -218,7 +219,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 }
 html { min-height: 100%; scroll-behavior: smooth; }
 body { min-height: 100vh; min-height: 100dvh; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
-body.modal-open { overflow: hidden; }
+html.modal-open, body.modal-open { overflow: hidden; }
 [hidden], .app-shell[hidden], .modal-backdrop[hidden] { display: none !important; }
 .app-shell { min-height: 100vh; min-height: 100dvh; padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
 main#main-content { min-height: calc(100dvh - 86px); overflow: visible; }
@@ -296,6 +297,8 @@ main#main-content { min-height: calc(100dvh - 86px); overflow: visible; }
 .nav-item.active { flex: 1 1 auto; justify-content: flex-start; background: #d4a738; color: #171309; }
 .nav-item.active span:last-child { display: inline; }
 .modal-backdrop { z-index: 60; overflow-y: auto; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+.modal-backdrop:not(.is-open) { visibility: hidden; pointer-events: none; }
+.modal-backdrop.is-open { visibility: visible; pointer-events: auto; }
 .modal-backdrop[hidden] { display: none !important; }
 .modal-card { max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overscroll-behavior: contain; touch-action: pan-y; }
 .modal-head { position: sticky; z-index: 1; top: -17px; padding: 5px 0 10px; background: #141418; }

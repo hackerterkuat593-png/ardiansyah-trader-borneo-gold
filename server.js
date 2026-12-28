@@ -1,8 +1,7 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
-const { fetchFastForexQuotes } = require("./fastforex");
-const { getExnessPrice } = require("./exness");
+const { getMarketPrices } = require("./marketdata");
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 4173;
@@ -34,37 +33,13 @@ function sendJson(response, status, body) {
 
 async function handleRequest(request, response) {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
-  if (url.pathname === "/api/exness-price") {
+  if (url.pathname === "/api/market-prices") {
     if (request.method !== "GET") {
       response.setHeader("Allow", "GET");
       sendJson(response, 405, { status: "METHOD_NOT_ALLOWED" });
       return;
     }
-
-    const quote = await getExnessPrice();
-    sendJson(response, quote.status === "UNAVAILABLE" ? 503 : 200, quote);
-    return;
-  }
-
-  if (url.pathname === "/api/quotes") {
-    if (request.method !== "GET") {
-      response.setHeader("Allow", "GET");
-      sendJson(response, 405, { error: "method_not_allowed" });
-      return;
-    }
-
-    const apiKey = process.env.FASTFOREX_API_KEY || process.env.NEXT_PUBLIC_FASTFOREX_API_KEY;
-    if (!apiKey) {
-      sendJson(response, 200, { configured: false, provider: "simulated", rates: {} });
-      return;
-    }
-
-    try {
-      const { rates, updatedAt } = await fetchFastForexQuotes(apiKey);
-      sendJson(response, 200, { configured: true, provider: "fastforex", rates, updatedAt });
-    } catch {
-      sendJson(response, 502, { configured: true, provider: "fastforex", error: "upstream_unavailable" });
-    }
+    sendJson(response, 200, await getMarketPrices());
     return;
   }
 
@@ -104,5 +79,5 @@ async function handleRequest(request, response) {
 http.createServer((request, response) => {
   handleRequest(request, response).catch(() => sendJson(response, 500, { error: "internal_error" }));
 }).listen(PORT, () => {
-  console.log(`Ardiansyah Trader Borneo Gold listening on port ${PORT}`);
+  console.log(`Ardiansyah Trader Borneo listening on port ${PORT}`);
 });
