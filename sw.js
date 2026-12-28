@@ -6,7 +6,7 @@ const APP_SHELL = [
   "./app.js",
   "./logo-borneo.png",
   "./manifest.webmanifest",
-  "./assets/brand-mark.svg"
+  './assets/20261228_200228.png',
 ];
 
 self.addEventListener("install", (event) => {
